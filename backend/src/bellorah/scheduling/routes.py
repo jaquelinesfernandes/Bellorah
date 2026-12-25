@@ -7,6 +7,7 @@ from pydantic import AwareDatetime
 
 from bellorah.accounts.routes import Db, Owner
 from bellorah.db import tenant
+from bellorah.messaging import outbox
 from bellorah.scheduling import schemas, service
 
 # Só o dono por enquanto: o vínculo entre login e profissional ainda não existe (RF04).
@@ -39,7 +40,9 @@ def list_appointments(
 @router.post("/appointments", status_code=status.HTTP_201_CREATED)
 def book(data: schemas.Book, identity: Owner, engine: Db) -> schemas.Appointment:
     with tenant(engine, identity.company_id) as connection:
-        return service.book(connection, identity.company_id, data)
+        appointment = service.book(connection, identity.company_id, data)
+        outbox.notify(connection, identity.company_id, appointment, "booked")
+        return appointment
 
 
 @router.post("/appointments/{appointment_id}/reschedule")
@@ -47,13 +50,17 @@ def reschedule(
     appointment_id: UUID, data: schemas.Reschedule, identity: Owner, engine: Db
 ) -> schemas.Appointment:
     with tenant(engine, identity.company_id) as connection:
-        return service.reschedule(connection, appointment_id, data)
+        appointment = service.reschedule(connection, appointment_id, data)
+        outbox.notify(connection, identity.company_id, appointment, "changed")
+        return appointment
 
 
 @router.post("/appointments/{appointment_id}/cancel")
 def cancel(appointment_id: UUID, identity: Owner, engine: Db) -> schemas.Appointment:
     with tenant(engine, identity.company_id) as connection:
-        return service.cancel(connection, appointment_id)
+        appointment = service.cancel(connection, appointment_id)
+        outbox.notify(connection, identity.company_id, appointment, "cancelled")
+        return appointment
 
 
 @router.post("/appointments/{appointment_id}/status")

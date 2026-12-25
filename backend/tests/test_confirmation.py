@@ -1,68 +1,68 @@
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import create_engine
 
-from bellorah.confirmation import Action, Change, ConfirmationGate, ProposalUnavailable
+from bellorah.conversation import confirmation
+from bellorah.conversation.confirmation import Action, Change, ProposalUnavailable
+from bellorah.db import tenant
+
+from .conftest import APP_URL
 
 NOW = datetime(2027, 1, 4, 12, 0, tzinfo=UTC)
-BOOK = Change(Action.BOOK, service_id="corte", professional_id="ana", start=NOW + timedelta(days=1))
+BOOK = Change(
+    Action.BOOK, service_id=uuid4(), professional_id=uuid4(), start=NOW + timedelta(days=1)
+)
 
 
-def test_confirmacao_devolve_a_mudanca_uma_unica_vez():
-    gate = ConfirmationGate()
-    proposal = gate.propose("salao", "5511", BOOK, NOW)
+@pytest.fixture
+def db(two_companies):
+    engine = create_engine(APP_URL)
+    with tenant(engine, two_companies[0].get("/company").json()["id"]) as connection:
+        yield connection, two_companies[0].get("/company").json()["id"]
+    engine.dispose()
 
-    assert gate.confirm("salao", "5511", proposal.id, NOW) == BOOK
+
+def test_confirmacao_devolve_a_mudanca_uma_unica_vez(db):
+    connection, company = db
+    proposal = confirmation.propose(connection, company, "+5511", BOOK, NOW)
+
+    assert confirmation.confirm(connection, "+5511", proposal.id, NOW) == BOOK
     with pytest.raises(ProposalUnavailable):
-        gate.confirm("salao", "5511", proposal.id, NOW)
+        confirmation.confirm(connection, "+5511", proposal.id, NOW)
 
 
-def test_botao_antigo_nao_confirma_proposta_nova():
-    gate = ConfirmationGate()
-    old = gate.propose("salao", "5511", BOOK, NOW)
-    new = gate.propose("salao", "5511", BOOK, NOW)
-
-    with pytest.raises(ProposalUnavailable):
-        gate.confirm("salao", "5511", old.id, NOW)
-    assert gate.confirm("salao", "5511", new.id, NOW) == BOOK
-
-
-def test_proposta_vence_em_15_minutos():
-    gate = ConfirmationGate()
-    proposal = gate.propose("salao", "5511", BOOK, NOW)
-
-    with pytest.raises(ProposalUnavailable):
-        gate.confirm("salao", "5511", proposal.id, NOW + timedelta(minutes=15))
-
-
-@pytest.mark.parametrize(("company", "phone"), [("outro", "5511"), ("salao", "5522")])
-def test_outra_empresa_ou_cliente_nao_confirma(company, phone):
-    gate = ConfirmationGate()
-    proposal = gate.propose("salao", "5511", BOOK, NOW)
+def test_botao_antigo_nao_confirma_proposta_nova(db):
+    connection, company = db
+    old = confirmation.propose(connection, company, "+5511", BOOK, NOW)
+    new = confirmation.propose(connection, company, "+5511", BOOK, NOW)
 
     with pytest.raises(ProposalUnavailable):
-        gate.confirm(company, phone, proposal.id, NOW)
+        confirmation.confirm(connection, "+5511", old.id, NOW)
+    assert confirmation.confirm(connection, "+5511", new.id, NOW) == BOOK
 
 
-def test_proposta_descartada_nao_confirma():
-    gate = ConfirmationGate()
-    proposal = gate.propose("salao", "5511", BOOK, NOW)
-    gate.discard("salao", "5511")
+def test_vencida_ou_de_outro_cliente_nao_confirma(db):
+    connection, company = db
+    proposal = confirmation.propose(connection, company, "+5511", BOOK, NOW)
 
     with pytest.raises(ProposalUnavailable):
-        gate.confirm("salao", "5511", proposal.id, NOW)
+        confirmation.confirm(connection, "+5522", proposal.id, NOW)
+    with pytest.raises(ProposalUnavailable):
+        confirmation.confirm(connection, "+5511", proposal.id, NOW + timedelta(minutes=15))
 
 
 @pytest.mark.parametrize(
     "fields",
     [
         {"action": Action.CANCEL},
-        {"action": Action.RESCHEDULE, "appointment_id": "1"},
+        {"action": Action.RESCHEDULE, "appointment_id": uuid4()},
         {"action": Action.BOOK, "start": NOW},
         {
             "action": Action.BOOK,
-            "service_id": "c",
-            "professional_id": "a",
+            "service_id": uuid4(),
+            "professional_id": uuid4(),
             "start": NOW.replace(tzinfo=None),
         },
     ],

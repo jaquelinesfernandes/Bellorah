@@ -90,18 +90,23 @@ def _day_agenda(
 
 
 def free_slots(
-    connection: Connection, professional_id: UUID, service_id: UUID, day: date
+    connection: Connection,
+    professional_id: UUID,
+    service_id: UUID,
+    day: date,
+    not_before: datetime | None = None,
+    ignore: UUID | None = None,
 ) -> list[datetime]:
     service = _bookable(connection, professional_id, service_id)
     timezone = _timezone(connection)
-    shifts, busy = _day_agenda(connection, professional_id, day, timezone)
+    shifts, busy = _day_agenda(connection, professional_id, day, timezone, ignore)
     return availability.free_slots(
         day,
         timedelta(minutes=service.duration_minutes),
         shifts,
         busy,
         timezone,
-        not_before=datetime.now(UTC),
+        not_before=not_before or datetime.now(UTC),
     )
 
 

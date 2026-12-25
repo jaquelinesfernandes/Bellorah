@@ -1,6 +1,6 @@
 # Backend
 
-API em FastAPI com PostgreSQL. Ainda não há WhatsApp, painel nem IA ligados.
+API em FastAPI com PostgreSQL. Ainda não há painel nem IA. O WhatsApp foi testado só com um substituto da Meta.
 
 | Módulo | Requisito |
 |---|---|
@@ -8,7 +8,8 @@ API em FastAPI com PostgreSQL. Ainda não há WhatsApp, painel nem IA ligados.
 | `bellorah.db` | RF03: separação entre empresas ([decisão 0004](../docs/arquitetura/decisoes/0004-separacao-entre-empresas.md)) |
 | `bellorah.catalog` | RF05 a RF07: serviços, profissionais, jornadas e bloqueios |
 | `bellorah.scheduling` | RF08 a RF12: horários livres e agendamentos ([decisão 0006](../docs/arquitetura/decisoes/0006-agenda-sem-conflito.md)) |
-| `bellorah.confirmation` | RF33: nada muda na agenda sem confirmação do cliente |
+| `bellorah.conversation` | RF14 a RF19, RF26 e RF33: conversa por botões e confirmação |
+| `bellorah.messaging` | RF13, RF20 a RF24: conexão, webhook, envios e lembretes |
 | `bellorah.recurrence` | RF39: datas do agendamento recorrente |
 
 ## Rodar no computador
@@ -26,6 +27,13 @@ uv run --env-file .env alembic upgrade head
 uv run uvicorn --factory bellorah.main:create_app --reload
 ```
 
+Para o WhatsApp, preencha as variáveis dele no `.env` e rode também o worker e o agendador (um só):
+
+```sh
+uv run --env-file .env celery -A bellorah.worker:celery worker --pool=solo
+uv run --env-file .env celery -A bellorah.worker:celery beat
+```
+
 A documentação das rotas fica em `http://127.0.0.1:8000/docs`.
 
 ## Verificar
@@ -38,7 +46,21 @@ uv run ruff format --check .
 
 Os testes usam o banco `bellorah_test` e apagam os dados dele.
 
+## Modelos de mensagem a aprovar na Meta
+
+Idioma `pt_BR`. Variáveis: 1 nome do cliente, 2 serviço, 3 negócio, 4 data e hora.
+
+| Nome | Texto sugerido | Botões |
+|---|---|---|
+| `lembrete_agendamento` | Oi, {{1}}! Lembrete: {{2}} na {{3}}, {{4}}. | Confirmar, Remarcar, Cancelar |
+| `confirmacao_agendamento` | Oi, {{1}}! {{2}} na {{3}} marcado para {{4}}. | Nenhum |
+| `aviso_alteracao` | Oi, {{1}}! Seu horário de {{2}} na {{3}} mudou para {{4}}. | Nenhum |
+| `aviso_cancelamento` | Oi, {{1}}! Seu horário de {{2}} na {{3}}, {{4}}, foi cancelado. | Nenhum |
+
 ## Antes de publicar
+
+- Testar com um número real da Meta, inclusive os avisos de resposta pelo celular (coexistência).
+- Ainda faltam o cadastro incorporado da Meta e a fila de vagas (RF27 a RF29).
 
 - A agenda só é acessível ao dono: falta vincular o login ao profissional (RF04).
 - Excluir os dados de um cliente, a pedido, ainda não existe (LGPD).

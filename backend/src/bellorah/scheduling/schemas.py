@@ -2,11 +2,12 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, StringConstraints
+from pydantic import AfterValidator, AwareDatetime, BaseModel, StringConstraints
 
 from bellorah.accounts.schemas import Text
+from bellorah.phone import normalize_phone
 
-Phone = Annotated[str, StringConstraints(pattern=r"^\+\d{10,15}$")]
+Phone = Annotated[str, StringConstraints(pattern=r"^\+\d{10,15}$"), AfterValidator(normalize_phone)]
 
 
 class Book(BaseModel):

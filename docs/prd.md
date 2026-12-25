@@ -120,7 +120,7 @@ Depois dos pilotos. Os detalhes marcados como proposta precisam de aprovação.
 | RF40 | Pedir avaliação depois do atendimento realizado | P1 |
 | RF41 | Enviar os horários do profissional para o Google Agenda | P1 |
 
-Regras propostas: a confirmação pendente vale por 15 minutos; uma nova proposta substitui a anterior; a recorrência mantém o mesmo horário local.
+Regras: a confirmação pendente vale por 15 minutos (aprovada); uma nova proposta substitui a anterior; a recorrência mantém o mesmo horário local.
 
 Critérios de aceite:
 
@@ -138,6 +138,9 @@ Critérios de aceite:
 6. Horários livres são oferecidos de 15 em 15 minutos.
 7. Também no painel, não se agenda fora da jornada, sobre bloqueio ou sobre outro horário.
 8. Não se cria bloqueio sobre agendamento em aberto: é preciso remarcar ou cancelar antes.
+9. Quem marca com menos de 24 h de antecedência não recebe lembrete.
+10. O automático volta 30 minutos depois de a equipe assumir a conversa, ou quando o cliente envia MENU. Uma conversa parada há 30 minutos recomeça.
+11. PARAR interrompe lembretes e avisos; VOLTAR reativa.
 
 As regras 1 a 3 valem para o cliente no WhatsApp; o painel não as aplica.
 
@@ -194,9 +197,9 @@ Na LGPD, o salão é o controlador dos dados dos clientes e a Bellorah é a oper
 
 1. A coexistência (app e Cloud API no mesmo número) funciona para os números dos pilotos? Sem ela, o RF30 muda e o atendimento humano passa a ser pelo painel.
 2. A Meta classifica a oferta de vaga (RF28) como utilidade ou marketing?
-3. A JSTECH será Tech Provider ou usará um parceiro homologado?
+3. Respondida: a JSTECH será Tech Provider ([decisão 0013](arquitetura/decisoes/0013-tech-provider.md)).
 4. O profissional terá acesso próprio no MVP?
 5. O cliente pode agendar vários serviços em sequência? (comum em salões)
 6. Qual o valor e o prazo do sinal, e o que acontece com ele no cancelamento?
-7. Qual modelo de IA, depois do teste, e qual serviço de transcrição? ([decisão 0002](arquitetura/decisoes/0002-assistente-de-ia.md))
+7. Respondida: Claude Haiku 5.5 e Whisper na Groq ([0002](arquitetura/decisoes/0002-assistente-de-ia.md), [0011](arquitetura/decisoes/0011-transcricao-de-audio.md)); falta medir o acerto.
 8. O assistente de IA é incluído no plano ou cobrado à parte?

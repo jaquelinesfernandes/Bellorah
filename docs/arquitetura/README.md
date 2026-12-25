@@ -49,7 +49,7 @@ Regra de dependência: `conversation` e `assistant` usam `scheduling`; `scheduli
 | Registro | Decisão |
 |---|---|
 | [0001](decisoes/0001-whatsapp-api-oficial.md) | WhatsApp pela API oficial da Meta |
-| [0002](decisoes/0002-assistente-de-ia.md) | IA apenas propõe; modelo a escolher entre Haiku 5.5 e Sonnet 5.6 |
+| [0002](decisoes/0002-assistente-de-ia.md) | IA apenas propõe; modelo Claude Haiku 5.5 |
 | [0003](decisoes/0003-cloud-api-direta.md) | Cloud API da Meta sem intermediário |
 | [0004](decisoes/0004-separacao-entre-empresas.md) | Separação entre empresas |
 | [0005](decisoes/0005-login-e-perfis.md) | Login e perfis |
@@ -58,6 +58,9 @@ Regra de dependência: `conversation` e `assistant` usam `scheduling`; `scheduli
 | [0008](decisoes/0008-lembretes-e-envios.md) | Lembretes e envios |
 | [0009](decisoes/0009-repositorio-unico.md) | Repositório único |
 | [0010](decisoes/0010-ambientes-e-operacao.md) | Ambientes e operação |
+| [0011](decisoes/0011-transcricao-de-audio.md) | Transcrição com Whisper na Groq |
+| [0012](decisoes/0012-pix-do-sinal.md) | Pix do sinal pelo Mercado Pago |
+| [0013](decisoes/0013-tech-provider.md) | JSTECH como Tech Provider |
 
 ## 5. Ordem de construção
 
@@ -71,10 +74,9 @@ Regra de dependência: `conversation` e `assistant` usam `scheduling`; `scheduli
 
 ## 6. O que já existe
 
-[`backend/`](../../backend/) tem a base (empresas, login e separação entre empresas, RF01 a RF03), os cadastros e a agenda (RF05 a RF12), com PostgreSQL, e duas regras da primeira leva: confirmação antes de gravar (RF33) e datas da recorrência (RF39). A confirmação guarda o estado em memória até passar para o PostgreSQL ([0007](decisoes/0007-estado-da-conversa.md)).
+[`backend/`](../../backend/) tem a base (empresas, login e separação entre empresas, RF01 a RF03), os cadastros e a agenda (RF05 a RF12), a conversa por WhatsApp com lembretes (testada com um substituto da Meta), e duas regras da primeira leva: confirmação antes de gravar (RF33) e datas da recorrência (RF39). A confirmação guarda o estado em memória até passar para o PostgreSQL ([0007](decisoes/0007-estado-da-conversa.md)).
 
 ## 7. Em aberto
 
-- Modelo de IA e serviço de transcrição.
-- Provedor de Pix para o sinal.
-- Tech Provider ou parceiro homologado.
+- Medir o acerto do modelo de IA e da transcrição em português.
+- Aprovação da JSTECH como Tech Provider.

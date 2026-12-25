@@ -6,7 +6,7 @@ Data: 25/12/2026 · Status: aceita
 A primeira leva inclui um assistente que entende texto livre e áudio (RF31 a RF37 do [PRD](../../prd.md)).
 
 ## Decisão
-Seguir o desenho abaixo e testar Claude Haiku 5.5 e Sonnet 5.6 antes de escolher o modelo.
+Seguir o desenho abaixo e usar o Claude Haiku 5.5. Antes de liberar, medir o acerto em conversas em português; o Sonnet 5.6 é a alternativa se não bastar.
 
 ## Desenho
 - O modelo interpreta a mensagem e consulta a agenda por ferramentas limitadas à empresa e ao cliente da conversa.
@@ -30,7 +30,6 @@ Outros fornecedores não foram comparados. A estimativa por empresa está no [pl
 Testar Haiku 5.5 e Sonnet 5.6 com o mesmo conjunto de conversas em português, medindo acerto do pedido, custo e tempo de resposta. Adotar Haiku 5.5 se o acerto for suficiente.
 
 ## Em aberto
-- Escolher o modelo depois do teste.
-- Escolher o serviço de transcrição.
+- Medir o acerto do modelo.
 - Definir o limite de uso por empresa.
 - Revisar a política da Meta para assistentes de IA e o contrato de tratamento de dados.
