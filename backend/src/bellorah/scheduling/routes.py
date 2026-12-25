@@ -1,0 +1,64 @@
+from datetime import date, timedelta
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import AwareDatetime
+
+from bellorah.accounts.routes import Db, Owner
+from bellorah.db import tenant
+from bellorah.scheduling import schemas, service
+
+# Só o dono por enquanto: o vínculo entre login e profissional ainda não existe (RF04).
+router = APIRouter()
+MAX_RANGE = timedelta(days=62)
+
+
+@router.get("/availability")
+def availability(
+    professional_id: UUID, service_id: UUID, day: date, identity: Owner, engine: Db
+) -> list[AwareDatetime]:
+    with tenant(engine, identity.company_id) as connection:
+        return service.free_slots(connection, professional_id, service_id, day)
+
+
+@router.get("/appointments")
+def list_appointments(
+    identity: Owner,
+    engine: Db,
+    start: Annotated[AwareDatetime, Query()],
+    end: Annotated[AwareDatetime, Query()],
+    professional_id: UUID | None = None,
+) -> list[schemas.Appointment]:
+    if not start < end <= start + MAX_RANGE:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Período inválido.")
+    with tenant(engine, identity.company_id) as connection:
+        return service.list_between(connection, start, end, professional_id)
+
+
+@router.post("/appointments", status_code=status.HTTP_201_CREATED)
+def book(data: schemas.Book, identity: Owner, engine: Db) -> schemas.Appointment:
+    with tenant(engine, identity.company_id) as connection:
+        return service.book(connection, identity.company_id, data)
+
+
+@router.post("/appointments/{appointment_id}/reschedule")
+def reschedule(
+    appointment_id: UUID, data: schemas.Reschedule, identity: Owner, engine: Db
+) -> schemas.Appointment:
+    with tenant(engine, identity.company_id) as connection:
+        return service.reschedule(connection, appointment_id, data)
+
+
+@router.post("/appointments/{appointment_id}/cancel")
+def cancel(appointment_id: UUID, identity: Owner, engine: Db) -> schemas.Appointment:
+    with tenant(engine, identity.company_id) as connection:
+        return service.cancel(connection, appointment_id)
+
+
+@router.post("/appointments/{appointment_id}/status")
+def set_status(
+    appointment_id: UUID, data: schemas.SetStatus, identity: Owner, engine: Db
+) -> schemas.Appointment:
+    with tenant(engine, identity.company_id) as connection:
+        return service.finish(connection, appointment_id, data.status)

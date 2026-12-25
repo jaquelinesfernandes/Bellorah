@@ -71,7 +71,7 @@ Regra de dependência: `conversation` e `assistant` usam `scheduling`; `scheduli
 
 ## 6. O que já existe
 
-[`backend/`](../../backend/) tem a base (empresas, login e separação entre empresas, RF01 a RF03, com PostgreSQL) e duas regras da primeira leva: confirmação antes de gravar (RF33) e datas da recorrência (RF39). A confirmação guarda o estado em memória até passar para o PostgreSQL ([0007](decisoes/0007-estado-da-conversa.md)).
+[`backend/`](../../backend/) tem a base (empresas, login e separação entre empresas, RF01 a RF03), os cadastros e a agenda (RF05 a RF12), com PostgreSQL, e duas regras da primeira leva: confirmação antes de gravar (RF33) e datas da recorrência (RF39). A confirmação guarda o estado em memória até passar para o PostgreSQL ([0007](decisoes/0007-estado-da-conversa.md)).
 
 ## 7. Em aberto
 

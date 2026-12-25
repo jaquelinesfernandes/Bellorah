@@ -135,6 +135,11 @@ Critérios de aceite:
 3. Agendamento até 60 dias à frente.
 4. Horários são armazenados em UTC e exibidos no fuso da empresa.
 5. Remarcação só libera o horário antigo depois de garantir o novo.
+6. Horários livres são oferecidos de 15 em 15 minutos.
+7. Também no painel, não se agenda fora da jornada, sobre bloqueio ou sobre outro horário.
+8. Não se cria bloqueio sobre agendamento em aberto: é preciso remarcar ou cancelar antes.
+
+As regras 1 a 3 valem para o cliente no WhatsApp; o painel não as aplica.
 
 ## 6. Fluxo principal
 
