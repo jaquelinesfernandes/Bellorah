@@ -141,6 +141,9 @@ Critérios de aceite:
 9. Quem marca com menos de 24 h de antecedência não recebe lembrete.
 10. O automático volta 30 minutos depois de a equipe assumir a conversa, ou quando o cliente envia MENU. Uma conversa parada há 30 minutos recomeça.
 11. PARAR interrompe lembretes e avisos; VOLTAR reativa.
+12. Vaga liberada é oferecida a 3 pessoas por vez, as mais antigas na fila; fica com quem aceitar primeiro. Sem aceite em 30 minutos, ou com todas recusando, passa às 3 seguintes.
+13. Não se oferece vaga que começa em menos de 1 hora, nem a quem a liberou.
+14. Cada cliente pode estar em até 3 filas. PARAR tira de todas.
 
 As regras 1 a 3 valem para o cliente no WhatsApp; o painel não as aplica.
 

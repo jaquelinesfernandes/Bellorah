@@ -59,7 +59,9 @@ def add(
     )
 
 
-def _params(connection: Connection, name: str, service_id: UUID, start: datetime) -> list[str]:
+def template_params(
+    connection: Connection, name: str, service_id: UUID, start: datetime
+) -> list[str]:
     row = connection.execute(
         text("""
             select c.name as company, c.timezone, s.name as service
@@ -71,7 +73,7 @@ def _params(connection: Connection, name: str, service_id: UUID, start: datetime
     return [name, row.service, row.company, f"{local:%d/%m} às {local:%H:%M}"]
 
 
-def _wants_messages(connection: Connection, phone: str) -> bool:
+def wants_messages(connection: Connection, phone: str) -> bool:
     connected = connection.execute(text("select 1 from whatsapp_connections")).one_or_none()
     opted_out = connection.execute(
         text("select opted_out from conversations where phone = :phone"), {"phone": phone}
@@ -81,12 +83,12 @@ def _wants_messages(connection: Connection, phone: str) -> bool:
 
 def notify(connection: Connection, company_id: UUID, appointment: Appointment, kind: str) -> None:
     """Avisa o cliente de algo feito pelo negócio no painel. Usa modelo aprovado."""
-    if not _wants_messages(connection, appointment.customer_phone):
+    if not wants_messages(connection, appointment.customer_phone):
         return
     message = {
         "type": "template",
         "name": NOTICES[kind],
-        "params": _params(
+        "params": template_params(
             connection, appointment.customer_name, appointment.service_id, appointment.starts_at
         ),
     }
@@ -113,12 +115,12 @@ def schedule_reminders(connection: Connection, company_id: UUID, now: datetime) 
         {"now": now, "limit": now + REMINDER_LEAD, "lead": REMINDER_LEAD},
     ).all()
     for row in rows:
-        if not _wants_messages(connection, row.phone):
+        if not wants_messages(connection, row.phone):
             continue
         message = {
             "type": "template",
             "name": REMINDER,
-            "params": _params(connection, row.name, row.service_id, row.starts_at),
+            "params": template_params(connection, row.name, row.service_id, row.starts_at),
             "buttons": [f"rem_ok:{row.id}", f"mv:{row.id}", f"cx:{row.id}"],
         }
         add(
@@ -142,7 +144,7 @@ def _still_valid(connection: Connection, row: Any, now: datetime) -> bool:
         text("select starts_at from appointments where id = :id and status = 'booked'"),
         {"id": row.appointment_id},
     ).scalar_one_or_none()
-    return current == row.appointment_start and _wants_messages(connection, row.phone)
+    return current == row.appointment_start and wants_messages(connection, row.phone)
 
 
 def deliver(

@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import Engine, text
 
 from bellorah.config import Settings
+from bellorah.conversation import waitlist
 from bellorah.conversation.processor import process
 from bellorah.db import tenant
 from bellorah.messaging import outbox
@@ -22,6 +23,8 @@ def handle_conversation(
 ) -> None:
     now = now or datetime.now(UTC)
     process(engine, company_id, phone, now)
+    with tenant(engine, company_id) as connection:
+        waitlist.offer(connection, company_id, now)
     outbox.deliver(engine, company_id, meta, settings.encryption_key, now)
 
 
@@ -44,4 +47,6 @@ def sweep(
             )
         for phone in phones:
             process(engine, company_id, phone, now)
+        with tenant(engine, company_id) as connection:
+            waitlist.offer(connection, company_id, now)
         outbox.deliver(engine, company_id, meta, settings.encryption_key, now)

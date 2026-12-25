@@ -9,6 +9,7 @@ API em FastAPI com PostgreSQL. Ainda não há painel nem IA. O WhatsApp foi test
 | `bellorah.catalog` | RF05 a RF07: serviços, profissionais, jornadas e bloqueios |
 | `bellorah.scheduling` | RF08 a RF12: horários livres e agendamentos ([decisão 0006](../docs/arquitetura/decisoes/0006-agenda-sem-conflito.md)) |
 | `bellorah.conversation` | RF14 a RF19, RF26 e RF33: conversa por botões e confirmação |
+| `bellorah.conversation.waitlist` | RF27 a RF29: fila de vagas |
 | `bellorah.messaging` | RF13, RF20 a RF24: conexão, webhook, envios e lembretes |
 | `bellorah.recurrence` | RF39: datas do agendamento recorrente |
 
@@ -56,11 +57,13 @@ Idioma `pt_BR`. Variáveis: 1 nome do cliente, 2 serviço, 3 negócio, 4 data e 
 | `confirmacao_agendamento` | Oi, {{1}}! {{2}} na {{3}} marcado para {{4}}. | Nenhum |
 | `aviso_alteracao` | Oi, {{1}}! Seu horário de {{2}} na {{3}} mudou para {{4}}. | Nenhum |
 | `aviso_cancelamento` | Oi, {{1}}! Seu horário de {{2}} na {{3}}, {{4}}, foi cancelado. | Nenhum |
+| `vaga_liberada` | Oi, {{1}}! Vagou um horário de {{2}} na {{3}}: {{4}}. Quer ficar com ele? | Quero, Não quero |
 
 ## Antes de publicar
 
 - Testar com um número real da Meta, inclusive os avisos de resposta pelo celular (coexistência).
-- Ainda faltam o cadastro incorporado da Meta e a fila de vagas (RF27 a RF29).
+- Ainda falta o cadastro incorporado da Meta.
+- Confirmar a categoria de `vaga_liberada`: se a Meta a tratar como marketing, cada oferta custa mais.
 
 - A agenda só é acessível ao dono: falta vincular o login ao profissional (RF04).
 - Excluir os dados de um cliente, a pedido, ainda não existe (LGPD).

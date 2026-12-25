@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, Engine, text
 
-from bellorah.conversation import flow
+from bellorah.conversation import flow, waitlist
 from bellorah.db import tenant
 from bellorah.messaging import outbox
 
@@ -48,6 +48,7 @@ def _handle(
 
     if words in STOP_WORDS:
         opted_out = True
+        waitlist.leave(connection, message.phone)
         state.clear()
         turn.say("Pronto, você não receberá mais avisos. Para voltar, envie VOLTAR.")
     elif words in START_WORDS and opted_out:

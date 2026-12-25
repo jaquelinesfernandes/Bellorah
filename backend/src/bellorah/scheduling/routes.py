@@ -23,6 +23,24 @@ def availability(
         return service.free_slots(connection, professional_id, service_id, day)
 
 
+@router.get("/waitlist")
+def waitlist(identity: Owner, engine: Db) -> list[schemas.Waiting]:
+    with tenant(engine, identity.company_id) as connection:
+        return service.waiting(connection)
+
+
+@router.get("/waitlist/report")
+def waitlist_report(
+    identity: Owner,
+    engine: Db,
+    start: Annotated[AwareDatetime, Query()],
+    end: Annotated[AwareDatetime, Query()],
+) -> schemas.Recovered:
+    """Vagas preenchidas pela fila no período do atendimento (RF29)."""
+    with tenant(engine, identity.company_id) as connection:
+        return service.recovered(connection, start, end)
+
+
 @router.get("/appointments")
 def list_appointments(
     identity: Owner,

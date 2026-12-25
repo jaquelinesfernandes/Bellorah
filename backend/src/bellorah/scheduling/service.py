@@ -134,6 +134,31 @@ def _overlap_as_unavailable() -> Iterator[None]:
         raise
 
 
+def is_free(
+    connection: Connection, professional_id: UUID, service_id: UUID, starts_at: datetime
+) -> bool:
+    """O profissional faz o serviço e o horário o comporta."""
+    try:
+        service = _bookable(connection, professional_id, service_id)
+        duration = timedelta(minutes=service.duration_minutes)
+        _check_fits(connection, professional_id, starts_at, duration)
+    except (NotFound, Unavailable):
+        return False
+    return True
+
+
+def _register_freed(connection: Connection, appointment_id: UUID) -> None:
+    """Anota o horário que está prestes a ser liberado, para a fila de vagas (RF28)."""
+    connection.execute(
+        text("""
+            insert into freed_slots (company_id, professional_id, starts_at, freed_by)
+            select company_id, professional_id, starts_at, customer_id
+            from appointments where id = :id
+        """),
+        {"id": appointment_id},
+    )
+
+
 def get(connection: Connection, appointment_id: UUID) -> schemas.Appointment:
     row = connection.execute(
         text(SELECT + " where a.id = :id"), {"id": appointment_id}
@@ -207,6 +232,9 @@ def reschedule(
     _bookable(connection, data.professional_id, current.service_id)
     duration = current.ends_at - current.starts_at
     _check_fits(connection, data.professional_id, data.starts_at, duration, ignore=appointment_id)
+    moved = (current.professional_id, current.starts_at) != (data.professional_id, data.starts_at)
+    if moved:
+        _register_freed(connection, appointment_id)
     with _overlap_as_unavailable():
         connection.execute(
             text("""
@@ -226,6 +254,7 @@ def reschedule(
 
 def cancel(connection: Connection, appointment_id: UUID) -> schemas.Appointment:
     _booked(connection, appointment_id)
+    _register_freed(connection, appointment_id)
     return _set_status(connection, appointment_id, "cancelled")
 
 
@@ -243,3 +272,29 @@ def _set_status(connection: Connection, appointment_id: UUID, status: str) -> sc
         {"id": appointment_id, "status": status},
     )
     return get(connection, appointment_id)
+
+
+def waiting(connection: Connection) -> list[schemas.Waiting]:
+    rows = connection.execute(
+        text("""
+            select c.name as customer_name, c.phone as customer_phone, w.service_id,
+                w.professional_id, w.date_from, w.date_to
+            from waitlist_entries w join customers c on c.id = w.customer_id
+            where w.status = 'waiting' and w.date_to >= current_date order by w.created_at
+        """)
+    ).all()
+    return [schemas.Waiting.model_validate(row._asdict()) for row in rows]
+
+
+def recovered(connection: Connection, start: datetime, end: datetime) -> schemas.Recovered:
+    """Cancelamentos e faltas não contam como valor recuperado."""
+    row = connection.execute(
+        text("""
+            select count(*) as filled, coalesce(sum(a.price_cents), 0) as recovered_cents
+            from waitlist_offers o join appointments a on a.id = o.appointment_id
+            where o.status = 'won' and a.status in ('booked', 'done')
+                and a.starts_at >= :start and a.starts_at < :end
+        """),
+        {"start": start, "end": end},
+    ).one()
+    return schemas.Recovered.model_validate(row._asdict())

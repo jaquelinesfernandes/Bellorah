@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -25,6 +25,20 @@ class Reschedule(BaseModel):
 
 class SetStatus(BaseModel):
     status: Literal["done", "no_show"]
+
+
+class Waiting(BaseModel):
+    customer_name: str
+    customer_phone: str
+    service_id: UUID
+    professional_id: UUID | None
+    date_from: date
+    date_to: date
+
+
+class Recovered(BaseModel):
+    filled: int
+    recovered_cents: int
 
 
 class Appointment(BaseModel):

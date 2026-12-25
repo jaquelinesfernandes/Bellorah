@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, text
 
-from bellorah.conversation import confirmation
+from bellorah.conversation import confirmation, waitlist
 from bellorah.conversation.confirmation import Action, Change, ProposalUnavailable
 from bellorah.scheduling import service as agenda
 from bellorah.scheduling.schemas import Book, Reschedule
@@ -21,6 +21,7 @@ MIN_NOTICE = timedelta(hours=1)  # regra 1 do PRD
 MIN_CHANGE_NOTICE = timedelta(hours=2)  # regra 2
 HORIZON = timedelta(days=60)  # regra 3
 PAGE = 9  # a lista da Meta tem 10 linhas; a última é "Ver mais"
+DAY_PAGE = 8  # na lista de dias sobram linhas para "Ver mais" e para a fila
 WEEKDAYS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
 
 Message = dict[str, Any]
@@ -207,14 +208,25 @@ def show_days(turn: Turn, offset: int = 0) -> None:
         day = today + timedelta(days=ahead)
         if _slots(turn, day):
             days.append(day)
-        if len(days) > offset + 10:
+        if len(days) > offset + DAY_PAGE:
             break
-    if not days:
-        menu(turn, "Não encontrei horários livres nos próximos 60 dias.")
+    moving = "appointment" in turn.state
+    if not days and moving:
+        menu(turn, "Não encontrei outro horário livre nos próximos 60 dias.")
         return
-    rows = [(f"day:{d}", f"{WEEKDAYS[d.weekday()]}, {d:%d/%m}", "") for d in days]
     turn.state["step"] = "day"
-    turn.choose("Qual dia?", rows, offset)
+    if not days:
+        show_waitlist(turn, "Não há horário livre nos próximos 60 dias.")
+        return
+    rows = [
+        (f"day:{d}", f"{WEEKDAYS[d.weekday()]}, {d:%d/%m}", "")
+        for d in days[offset : offset + DAY_PAGE]
+    ]
+    if len(days) > offset + DAY_PAGE:
+        rows.append((f"more:{offset + DAY_PAGE}", "Ver mais", ""))
+    if not moving:
+        rows.append(("wl:start", "Não achei horário", "Entrar na fila de espera"))
+    turn.replies.append({"type": "list", "body": "Qual dia?", "button": "Ver opções", "rows": rows})
 
 
 def show_times(turn: Turn, offset: int = 0) -> None:
@@ -325,6 +337,90 @@ def apply_confirmation(turn: Turn, proposal_id: str) -> None:
     turn.say(note)
 
 
+# Fila de vagas
+
+
+def _full_days(turn: Turn, limit: int = 6) -> list[date]:
+    """Dias próximos em que o profissional trabalha, mas não há horário livre."""
+    today = turn.now.astimezone(turn.timezone).date()
+    wanted = [UUID(p) for p in _candidates(turn)]
+    working = {
+        row.weekday
+        for row in turn.rows(
+            "select distinct weekday from working_hours where professional_id = any(:ids)",
+            ids=wanted,
+        )
+    }
+    days: list[date] = []
+    for ahead in range(14):
+        day = today + timedelta(days=ahead)
+        if day.weekday() in working and not _slots(turn, day):
+            days.append(day)
+        if len(days) == limit:
+            break
+    return days
+
+
+def show_waitlist(turn: Turn, note: str = "") -> None:
+    if not _candidates(turn):
+        menu(turn, "Essa opção não vale mais.")
+        return
+    rows = [
+        (f"wl:next:{days}", f"Próximos {days} dias", "Qualquer dia do período")
+        for days in (7, 14, 30)
+    ]
+    rows += [
+        (f"wl:day:{d}", f"{WEEKDAYS[d.weekday()]}, {d:%d/%m}", "Lotado") for d in _full_days(turn)
+    ]
+    body = f"{note}\n\n" if note else ""
+    turn.choose(f"{body}Aviso você se vagar um horário. Para quando?", rows)
+
+
+def join_waitlist(turn: Turn, value: str) -> None:
+    if value == "start":
+        show_waitlist(turn)
+        return
+    kind, _, argument = value.partition(":")
+    today = turn.now.astimezone(turn.timezone).date()
+    if kind == "next" and argument in {"7", "14", "30"}:
+        start, end = today, today + timedelta(days=int(argument))
+    else:
+        start = end = date.fromisoformat(argument)
+        if not today <= start <= today + HORIZON:
+            raise ValueError("data fora do limite")
+    professional = turn.state["professional"]
+    if not _candidates(turn):
+        raise ValueError("serviço indisponível")
+    try:
+        waitlist.join(
+            turn.connection,
+            turn.company_id,
+            turn.phone,
+            UUID(turn.state["service"]),
+            None if professional == "any" else UUID(professional),
+            start,
+            end,
+        )
+    except waitlist.QueueFull:
+        menu(turn, "Você já está em três filas. Saia de uma em Meus horários.")
+        return
+    turn.state.clear()
+    turn.say("Você está na fila. Se vagar um horário, eu aviso.")
+
+
+def answer_offer(turn: Turn, offer_id: str, wanted: bool) -> None:
+    if not wanted:
+        if waitlist.decline(turn.connection, turn.phone, UUID(offer_id)):
+            turn.say("Tudo bem, você continua na fila.")
+        return
+    done = waitlist.accept(turn.connection, turn.company_id, turn.phone, UUID(offer_id), turn.now)
+    if done is None:
+        turn.say("Essa vaga não está mais disponível.")
+        return
+    turn.state.clear()
+    turn.say(f"A vaga é sua! Agendado para {turn.when(done.starts_at)}.")
+
+
 # Horários do cliente
 
 
@@ -354,11 +450,15 @@ def _own_upcoming(turn: Turn, appointment_id: UUID, changing: bool = True) -> An
 
 
 def show_mine(turn: Turn, offset: int = 0) -> None:
-    upcoming = _upcoming(turn)
-    if not upcoming:
+    rows = [(f"apt:{a.id}", turn.when(a.starts_at), a.service) for a in _upcoming(turn)]
+    today = turn.now.astimezone(turn.timezone).date()
+    rows += [
+        (f"wlx:{w.id}", "Sair da fila", f"{w.service}, {w.date_from:%d/%m} a {w.date_to:%d/%m}")
+        for w in waitlist.entries(turn.connection, turn.phone, today)
+    ]
+    if not rows:
         menu(turn, "Você não tem horários marcados.")
         return
-    rows = [(f"apt:{a.id}", turn.when(a.starts_at), a.service) for a in upcoming]
     turn.state.clear()
     turn.state["step"] = "mine"
     turn.choose("Seus horários:", rows, offset)
@@ -437,6 +537,15 @@ def on_reply(turn: Turn, reply_id: str) -> None:
             _more(turn, int(value))
         elif kind == "ok":
             apply_confirmation(turn, value)
+        elif kind == "wl":
+            join_waitlist(turn, value)
+        elif kind == "wlx":
+            if waitlist.leave(turn.connection, turn.phone, UUID(value)):
+                menu(turn, "Você saiu da fila.")
+            else:
+                menu(turn)
+        elif kind in {"win", "skip"}:
+            answer_offer(turn, value, wanted=kind == "win")
         elif kind == "apt":
             show_appointment(turn, value)
         elif kind == "mv":
