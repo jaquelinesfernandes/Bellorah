@@ -1,0 +1,19 @@
+# Documentação do Bellorah
+
+Bellorah é um SaaS para salões e barbearias que liga o WhatsApp do negócio à agenda, pela API oficial da Meta.
+
+| Documento | Conteúdo | Status |
+|---|---|---|
+| [Plano de negócio](plano-de-negocio.md) | Problema, mercado, concorrência, preços, finanças, riscos | Rascunho v0.4 |
+| [Benchmarking](benchmarking.md) | Concorrentes, comparativo e diferencial proposto | v0.3 |
+| [PRD](prd.md) | Escopo do MVP e da primeira leva, requisitos, critérios de aceite, métricas | Rascunho v0.3 |
+| [Arquitetura](arquitetura/README.md) | Visão geral e decisões 0001 a 0010 | Aprovada v0.2 |
+
+## Convenções
+
+- Documentos em português, em Markdown.
+- Toda afirmação é **fato com fonte** ou **hipótese** marcada como tal.
+- Mudança de escopo atualiza o PRD no mesmo commit ou pull request que o código.
+- Decisões técnicas viram registros em `arquitetura/decisoes/` (um arquivo por decisão).
+
+As skills de apoio ao desenvolvimento ficam em [`.claude/skills/`](../.claude/skills/).
