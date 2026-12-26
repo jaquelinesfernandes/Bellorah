@@ -37,6 +37,16 @@ uv run --env-file .env celery -A bellorah.worker:celery beat
 
 A documentação das rotas fica em `http://127.0.0.1:8000/docs`.
 
+## Dados de demonstração
+
+Com o banco migrado, escolha uma senha de 10 caracteres ou mais:
+
+```sh
+DEMO_PASSWORD='sua-senha' uv run --env-file .env python -m bellorah.demo
+```
+
+Cria um salão fictício com equipe, serviços, agenda e fila, e entra com `demo@studio.example.com` (mude com `DEMO_EMAIL`). Não vincule um WhatsApp real a ele.
+
 ## Verificar
 
 ```sh

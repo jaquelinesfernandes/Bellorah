@@ -87,3 +87,12 @@ jobs:
           uv export --frozen --no-emit-project --all-groups -o "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt"
         working-directory: backend
+
+  imagens:
+    name: Imagens de publicação
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build backend
+      - run: docker build --build-arg API_URL=http://api:8000 web
