@@ -3,6 +3,9 @@ import { toInstant } from "../src/lib/time";
 
 const shots = process.env.E2E_SHOTS;
 
+// Celular estreito: é onde o layout estoura primeiro.
+test.use({ viewport: { width: 360, height: 780 } });
+
 test("converte o horário local da empresa para UTC", () => {
   expect(toInstant("2027-01-04", "10:00", "America/Sao_Paulo")).toBe("2027-01-04T13:00:00.000Z");
   expect(toInstant("2027-03-15", "10:00", "America/New_York")).toBe("2027-03-15T14:00:00.000Z");
@@ -41,6 +44,9 @@ test("dono cadastra o salão, monta a equipe, agenda e cancela", async ({ page }
   await expect(page.getByText("Serviços salvos.")).toBeVisible();
   await page.getByRole("button", { name: "Salvar horários" }).click();
   await expect(page.getByText("Horários salvos.")).toBeVisible();
+  // Nada pode passar da largura da tela, senão o conteúdo cobre o menu.
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(360);
 
   await page.getByRole("link", { name: "Agenda" }).click();
   await page.getByRole("button", { name: "Novo horário" }).click();
