@@ -1,12 +1,12 @@
 # Plano de negócio — Bellorah
 
-v0.4 · 25/12/2026
+v0.5 · 26/12/2026
 
 > Os itens marcados como **hipótese** ou **proposta** ainda não foram validados com clientes. Concorrentes e fontes estão em [benchmarking](benchmarking.md) e [Fontes](#fontes).
 
 ## 1. Resumo
 
-Bellorah é um SaaS que liga o WhatsApp de salões e barbearias à agenda do negócio, pela API oficial da Meta. O cliente final agenda, cancela e remarca pela conversa e recebe lembretes. Depois dos pilotos, um assistente de IA passa a entender texto livre e áudio. O dono gerencia tudo em um painel web. A assinatura começa em R$ 39,90 por mês.
+Bellorah é um SaaS que liga o WhatsApp de salões de beleza à agenda do salão, pela API oficial da Meta. O cliente final agenda, cancela e remarca pela conversa e recebe lembretes. Depois dos pilotos, um assistente de IA passa a entender texto livre e áudio. O dono gerencia tudo em um painel web. A assinatura começa em R$ 39,90 por mês.
 
 ## 2. Problema
 
@@ -51,15 +51,16 @@ Regras do assistente:
 
 | Segmento | Perfil inicial | Particularidade |
 |---|---|---|
-| Barbearias | 1 a 5 profissionais | Serviços curtos, alta recorrência |
-| Salões | 1 a 10 profissionais | Serviços longos e combinados |
+| Salões de beleza | 1 a 10 profissionais | Serviços longos e combinados |
+
+O Bellorah atende somente salões de beleza (decidido em 26/12/2026). Barbearias estão fora do público-alvo.
 
 **Quem compra:** o dono, que muitas vezes também atende. O cliente de entrada é o profissional sozinho ou a equipe pequena.
 
 ## 5. Mercado
 
 - Cerca de 236 mil empresas de beleza foram formalizadas no Brasil em 2025, alta de 18,5% sobre 2024, 94% delas MEI (Sebrae).
-- Há cerca de 942 mil estabelecimentos ativos de cabeleireiro, manicure e pedicure, segundo análise de dados da Receita Federal publicada pela Sensomarket. O recorte não isola barbearias.
+- Há cerca de 942 mil estabelecimentos ativos de cabeleireiro, manicure e pedicure, segundo análise de dados da Receita Federal publicada pela Sensomarket. O recorte inclui estabelecimentos que não são salões, como barbearias, então o alcance real é menor.
 
 Ilustração de alcance (**hipótese**): 0,1% de 942 mil são cerca de 940 assinantes. Com receita média de R$ 60, isso é cerca de R$ 56 mil por mês.
 
@@ -160,7 +161,7 @@ Com os dois maiores, o custo passa do preço do plano de R$ 39,90. A escolha do 
 
 ## 12. Pendências
 
-- Entrevistar donos de barbearias e salões.
+- Entrevistar donos de salões.
 - Confirmar tarifas, coexistência e programa de parceiros na documentação da Meta.
 - Definir capital, equipe, pró-labore e prazo.
 - Estimar o custo de IA e transcrição por agendamento e definir o preço do assistente.

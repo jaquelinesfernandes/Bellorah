@@ -1,7 +1,9 @@
 # Concorrentes e benchmarking — Bellorah
 
-v0.3 · 25/12/2026
+v0.4 · 26/12/2026
 
+> O Bellorah atende somente salões de beleza. Os produtos voltados a barbearias seguem na comparação como referência de preço e de recursos.
+>
 > Dados das páginas de venda dos próprios fornecedores, lidas em 24/12/2026 (Bonitta em 25/12/2026). Não testamos os produtos. "Não informa" significa que a página não diz, e não que o recurso não existe. Preços mensais, sem desconto anual.
 
 ## 1. Comparativo

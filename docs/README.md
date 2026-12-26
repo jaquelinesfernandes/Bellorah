@@ -1,13 +1,14 @@
 # Documentação do Bellorah
 
-Bellorah é um SaaS para salões e barbearias que liga o WhatsApp do negócio à agenda, pela API oficial da Meta.
+Bellorah é um SaaS para salões de beleza que liga o WhatsApp do salão à agenda, pela API oficial da Meta.
 
 | Documento | Conteúdo | Status |
 |---|---|---|
-| [Plano de negócio](plano-de-negocio.md) | Problema, mercado, concorrência, preços, finanças, riscos | Rascunho v0.4 |
-| [Benchmarking](benchmarking.md) | Concorrentes, comparativo e diferencial proposto | v0.3 |
-| [PRD](prd.md) | Escopo do MVP e da primeira leva, requisitos, critérios de aceite, métricas | Rascunho v0.3 |
+| [Plano de negócio](plano-de-negocio.md) | Problema, mercado, concorrência, preços, finanças, riscos | Rascunho v0.5 |
+| [Benchmarking](benchmarking.md) | Concorrentes, comparativo e diferencial proposto | v0.4 |
+| [PRD](prd.md) | Escopo do MVP e da primeira leva, requisitos, critérios de aceite, métricas | Rascunho v0.4 |
 | [Arquitetura](arquitetura/README.md) | Visão geral e decisões 0001 a 0010 | Aprovada v0.2 |
+| [Design](design/README.md) | Opções de paleta e regras visuais | v0.3, paleta B (ameixa) |
 
 ## Convenções
 

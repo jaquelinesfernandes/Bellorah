@@ -1,6 +1,6 @@
 # PRD — Bellorah
 
-v0.3 · 25/12/2026
+v0.4 · 26/12/2026
 
 Contexto de negócio: [plano de negócio](plano-de-negocio.md). A arquitetura será tratada [à parte](arquitetura/README.md).
 
@@ -8,7 +8,7 @@ Contexto de negócio: [plano de negócio](plano-de-negocio.md). A arquitetura se
 
 ## 1. Objetivo
 
-Permitir que o cliente de um salão ou barbearia agende, cancele e remarque pelo WhatsApp, sem intervenção da equipe, com a agenda sempre correta.
+Permitir que o cliente de um salão de beleza agende, cancele e remarque pelo WhatsApp, sem intervenção da equipe, com a agenda sempre correta.
 
 ## 2. Usuários
 
@@ -26,6 +26,8 @@ Permitir que o cliente de um salão ou barbearia agende, cancele e remarque pelo
 **Primeira leva, depois dos pilotos** ([requisitos](#48-primeira-leva)): assistente de IA para texto e áudio, sinal por Pix, agendamento recorrente, pedido de avaliação e Google Agenda.
 
 **Mais adiante:** CRM, dashboard, previsão de faltas.
+
+**Fora do produto:** barbearias e outros tipos de negócio. O Bellorah atende somente salões de beleza.
 
 **Fora do MVP (proposta):** pagamento ou sinal do cliente final, comissões, estoque, nota fiscal, aplicativo móvel, várias unidades por empresa, campanhas de marketing, aulas e turmas.
 
