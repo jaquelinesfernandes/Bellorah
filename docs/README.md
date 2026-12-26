@@ -8,6 +8,7 @@ Bellorah é um SaaS para salões de beleza que liga o WhatsApp do salão à agen
 | [Benchmarking](benchmarking.md) | Concorrentes, comparativo e diferencial proposto | v0.4 |
 | [PRD](prd.md) | Escopo do MVP e da primeira leva, requisitos, critérios de aceite, métricas | Rascunho v0.4 |
 | [Arquitetura](arquitetura/README.md) | Visão geral e decisões 0001 a 0010 | Aprovada v0.2 |
+| [Publicação](publicacao.md) | Serviços, variáveis e passos no Railway | Preparada, não publicada |
 | [Design](design/README.md) | Opções de paleta e regras visuais | v0.3, paleta B (ameixa) |
 
 ## Convenções

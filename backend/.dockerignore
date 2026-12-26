@@ -1,0 +1,9 @@
+# Só entra o que o Dockerfile copia. Segredos e ambientes locais ficam de fora.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!migrations
+!src
+**/__pycache__
