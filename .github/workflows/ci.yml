@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint e testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: docker compose up -d --wait
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: uv run ruff check .
+        working-directory: backend
+      - run: uv run ruff format --check .
+        working-directory: backend
+      - run: uv run pytest
+        working-directory: backend
+
+  web:
+    name: Painel (lint, tipos e ponta a ponta)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: docker compose up -d --wait
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: npm ci
+        working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      # O e2e também faz o build. Usa o Chrome que já vem na máquina do GitHub.
+      - run: npm run e2e
+        working-directory: web
+        env:
+          E2E_BROWSER: chrome
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-falhas
+          path: web/test-results
+          retention-days: 7
+
+  dependencias:
+    name: Dependências (vulnerabilidades)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Pacotes do painel
+        run: npm audit --audit-level=high
+        working-directory: web
+      - name: Pacotes do backend
+        run: |
+          uv export --frozen --no-emit-project --all-groups -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+        working-directory: backend
