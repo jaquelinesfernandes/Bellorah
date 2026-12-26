@@ -14,6 +14,8 @@ export default defineConfig({
     channel: process.env.E2E_BROWSER ?? "msedge",
     baseURL: "http://localhost:3100",
     screenshot: "only-on-failure",
+    // Guarda o passo a passo quando um teste falha.
+    trace: "retain-on-failure",
   },
   webServer: [
     {
