@@ -166,13 +166,25 @@ function SlotPicker({
         />
       </Field>
       <ErrorBox message={slots.error} />
-      {slots.data?.length === 0 && <p className="muted">Sem horário livre neste dia.</p>}
-      <div className="row" role="group" aria-label="Horários livres">
-        {slots.data?.map((slot) => (
-          <Button key={slot} aria-pressed={value === slot} onClick={() => onChange(slot)}>
-            {formatTime(slot, timezone)}
-          </Button>
-        ))}
+      <div className="field">
+        <span>Horário</span>
+        {slots.loading && professionalId && day && <Loading />}
+        {slots.data?.length === 0 && (
+          <p className="muted">
+            Sem horário livre neste dia: a pessoa não atende ou a agenda está cheia. Escolha outro
+            dia.
+          </p>
+        )}
+        {!professionalId && (
+          <p className="muted">Escolha o serviço e com quem para ver os horários.</p>
+        )}
+        <div className="row" role="group" aria-label="Horários livres">
+          {slots.data?.map((slot) => (
+            <Button key={slot} aria-pressed={value === slot} onClick={() => onChange(slot)}>
+              {formatTime(slot, timezone)}
+            </Button>
+          ))}
+        </div>
       </div>
     </>
   );
@@ -233,7 +245,11 @@ function NewAppointment({
             value={serviceId}
             onChange={(e) => {
               setServiceId(e.target.value);
-              setProfessionalId("");
+              // Com uma só pessoa para o serviço, ela já vem escolhida.
+              const only = professionals.filter(
+                (p) => p.active && p.service_ids.includes(e.target.value),
+              );
+              setProfessionalId(only.length === 1 ? only[0].id : "");
               setSlot("");
             }}
           >
@@ -264,15 +280,13 @@ function NewAppointment({
             ))}
           </select>
         </Field>
-        {professionalId && (
-          <SlotPicker
-            professionalId={professionalId}
-            serviceId={serviceId}
-            initialDay={day}
-            value={slot}
-            onChange={setSlot}
-          />
-        )}
+        <SlotPicker
+          professionalId={professionalId}
+          serviceId={serviceId}
+          initialDay={day}
+          value={slot}
+          onChange={setSlot}
+        />
         <Field label="Nome do cliente">
           <input required value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
