@@ -8,7 +8,7 @@ from pydantic import AwareDatetime
 from bellorah.accounts.routes import Db, Owner
 from bellorah.db import tenant
 from bellorah.messaging import outbox
-from bellorah.scheduling import schemas, service
+from bellorah.scheduling import report, schemas, service
 
 # Só o dono por enquanto: o vínculo entre login e profissional ainda não existe (RF04).
 router = APIRouter()
@@ -39,6 +39,16 @@ def waitlist_report(
     """Vagas preenchidas pela fila no período do atendimento (RF29)."""
     with tenant(engine, identity.company_id) as connection:
         return service.recovered(connection, start, end)
+
+
+@router.get("/reports/month")
+def month_report(
+    identity: Owner,
+    engine: Db,
+    month: Annotated[str, Query(pattern=r"^20\d{2}-(0[1-9]|1[0-2])$")],
+) -> schemas.Summary:
+    with tenant(engine, identity.company_id) as connection:
+        return report.month_summary(connection, date.fromisoformat(f"{month}-01"))
 
 
 @router.get("/appointments")

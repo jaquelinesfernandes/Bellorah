@@ -17,6 +17,8 @@ from bellorah.db import tenant
 SESSION_TTL = timedelta(days=7)
 MAX_FAILURES = 5
 FAILURE_WINDOW = timedelta(minutes=15)
+RESET_TTL = timedelta(hours=1)
+MAX_RESETS = 3  # pedidos por usuário dentro de RESET_TTL
 
 _hasher = PasswordHasher()
 # Verificado quando o e-mail não existe, para o tempo de resposta não revelar isso.
@@ -32,6 +34,10 @@ class InvalidCredentials(Exception):
 
 
 class TooManyAttempts(Exception):
+    pass
+
+
+class InvalidToken(Exception):
     pass
 
 
@@ -156,4 +162,64 @@ def logout(engine: Engine, identity: Identity, token: str) -> None:
     with tenant(engine, identity.company_id) as connection:
         connection.execute(
             text("delete from sessions where token_hash = :hash"), {"hash": _token_hash(token)}
+        )
+
+
+def request_reset(engine: Engine, email: str) -> str | None:
+    """Devolve o token a enviar, ou nada se o e-mail não existe ou já pediu demais."""
+    with engine.connect() as connection:
+        user = connection.execute(
+            text("select * from auth_find_user(:email)"), {"email": email}
+        ).one_or_none()
+    if user is None:
+        return None
+    token = secrets.token_urlsafe(32)
+    with tenant(engine, user.company_id) as connection:
+        connection.execute(text("select 1 from users where id = :id for update"), {"id": user.id})
+        connection.execute(text("delete from password_resets where expires_at <= now()"))
+        recent = connection.execute(
+            text("select count(*) from password_resets where user_id = :id"), {"id": user.id}
+        ).scalar_one()
+        if recent >= MAX_RESETS:
+            return None
+        connection.execute(
+            text("""
+                insert into password_resets (token_hash, company_id, user_id, expires_at)
+                values (:hash, :company, :user, now() + :ttl)
+            """),
+            {
+                "hash": _token_hash(token),
+                "company": user.company_id,
+                "user": user.id,
+                "ttl": RESET_TTL,
+            },
+        )
+    return token
+
+
+def reset_password(engine: Engine, token: str, password: str) -> None:
+    """Troca a senha, encerra as sessões e libera o login bloqueado."""
+    digest = _token_hash(token)
+    password_hash = _hasher.hash(password)
+    with engine.connect() as connection:
+        found = connection.execute(
+            text("select * from auth_find_reset(:hash)"), {"hash": digest}
+        ).one_or_none()
+    if found is None:
+        raise InvalidToken
+    with tenant(engine, found.company_id) as connection:
+        # Só um uso: quem apagar o pedido primeiro troca a senha.
+        used = connection.execute(
+            text("delete from password_resets where token_hash = :hash"), {"hash": digest}
+        )
+        if not used.rowcount:
+            raise InvalidToken
+        values = {"id": found.user_id, "hash": password_hash}
+        email = connection.execute(
+            text("update users set password_hash = :hash where id = :id returning email"), values
+        ).scalar_one()
+        connection.execute(text("delete from sessions where user_id = :id"), values)
+        connection.execute(text("delete from password_resets where user_id = :id"), values)
+        connection.execute(
+            text("delete from login_failures where email = :email"), {"email": email}
         )

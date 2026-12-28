@@ -1,0 +1,9 @@
+# Túnel local para o webhook da Meta: só o caminho do webhook fica acessível pela internet.
+# Uso: ngrok http 8010 --traffic-policy-file docs/ngrok-webhook.yml
+on_http_request:
+  - expressions:
+      - "req.url.path != '/webhooks/whatsapp'"
+    actions:
+      - type: deny
+        config:
+          status_code: 404

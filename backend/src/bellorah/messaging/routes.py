@@ -115,8 +115,8 @@ def _store(engine: Engine, payload: dict[str, Any]) -> set[tuple[str, str]]:
                     inserted = connection.execute(
                         text("""
                             insert into inbound_messages
-                                (company_id, wamid, phone, reply_id, body)
-                            values (:company, :wamid, :phone, :reply, :body)
+                                (company_id, wamid, phone, reply_id, body, media_id)
+                            values (:company, :wamid, :phone, :reply, :body, :media)
                             on conflict (company_id, wamid) do nothing
                         """),
                         {
@@ -125,6 +125,9 @@ def _store(engine: Engine, payload: dict[str, Any]) -> set[tuple[str, str]]:
                             "phone": phone,
                             "reply": reply_id,
                             "body": body,
+                            "media": message["audio"]["id"]
+                            if message.get("type") == "audio"
+                            else None,
                         },
                     )
                     if inserted.rowcount:

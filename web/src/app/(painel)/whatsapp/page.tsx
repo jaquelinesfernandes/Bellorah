@@ -31,6 +31,7 @@ export default function WhatsApp() {
         </p>
       )}
       <form
+        method="post"
         className="stack card"
         onSubmit={(event) => {
           event.preventDefault();

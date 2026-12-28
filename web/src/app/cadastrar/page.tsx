@@ -27,6 +27,7 @@ export default function Register() {
     <main className="page narrow">
       <h1>Cadastre seu salão</h1>
       <form
+        method="post"
         className="stack"
         onSubmit={(event) => {
           event.preventDefault();

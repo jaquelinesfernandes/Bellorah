@@ -14,6 +14,8 @@ from sqlalchemy import Connection, text
 
 from bellorah.conversation import confirmation, waitlist
 from bellorah.conversation.confirmation import Action, Change, ProposalUnavailable
+from bellorah.payments.mercadopago import PaymentError
+from bellorah.payments.service import Payments, reais
 from bellorah.scheduling import service as agenda
 from bellorah.scheduling.schemas import Book, Reschedule
 
@@ -38,6 +40,7 @@ class Turn:
     company: str
     replies: list[Message] = field(default_factory=list)
     pause: bool = False
+    payments: Payments | None = None
 
     def say(self, body: str) -> None:
         self.replies.append({"type": "text", "body": body})
@@ -302,6 +305,7 @@ def apply_confirmation(turn: Turn, proposal_id: str) -> None:
     if change.appointment_id and not _own_upcoming(turn, change.appointment_id):
         return
     too_soon = change.start and change.start < turn.now + MIN_NOTICE
+    charge = None
     try:
         if too_soon:
             raise agenda.Unavailable
@@ -320,6 +324,8 @@ def apply_confirmation(turn: Turn, proposal_id: str) -> None:
                     ),
                 )
                 note = f"Agendado para {turn.when(done.starts_at)}. Até lá!"
+                if turn.payments:
+                    charge = turn.payments.charge(turn.connection, turn.company_id, done, turn.now)
             elif change.action is Action.RESCHEDULE:
                 done = agenda.reschedule(
                     turn.connection,
@@ -333,8 +339,19 @@ def apply_confirmation(turn: Turn, proposal_id: str) -> None:
     except (agenda.Unavailable, agenda.NotFound, agenda.NotAllowed):
         menu(turn, "Esse horário não está mais disponível. Nada foi alterado.")
         return
+    except PaymentError:
+        menu(turn, "Não consegui gerar o Pix do sinal. Nada foi marcado. Tente de novo.")
+        return
     turn.state.clear()
-    turn.say(note)
+    if charge is None:
+        turn.say(note)
+        return
+    turn.say(
+        f"Reservei {turn.when(done.starts_at)}. Para garantir, pague o sinal de "
+        f"{reais(charge.amount_cents)} até {charge.expires_at.astimezone(turn.timezone):%H:%M}. "
+        "Copie o código Pix da próxima mensagem."
+    )
+    turn.say(charge.qr_code)
 
 
 # Fila de vagas

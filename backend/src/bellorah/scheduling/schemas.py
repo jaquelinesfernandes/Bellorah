@@ -41,6 +41,18 @@ class Recovered(BaseModel):
     recovered_cents: int
 
 
+class Summary(BaseModel):
+    booked: int
+    done: int
+    no_show: int
+    cancelled: int
+    done_cents: int
+    booked_cents: int
+    occupancy: float | None
+    filled: int
+    recovered_cents: int
+
+
 class Appointment(BaseModel):
     id: UUID
     professional_id: UUID
@@ -51,3 +63,4 @@ class Appointment(BaseModel):
     ends_at: datetime
     price_cents: int
     status: Literal["booked", "done", "no_show", "cancelled"]
+    deposit: Literal["pending", "paid", "expired"] | None = None

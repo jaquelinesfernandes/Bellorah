@@ -75,6 +75,11 @@ a {
   gap: var(--space-3);
 }
 
+a.button {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
 .button {
   min-height: var(--touch);
   padding: 0 var(--space-4);
@@ -237,4 +242,10 @@ fieldset {
   grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-2);
   align-items: center;
+}
+/* Campo que só robôs preenchem. */
+input.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
 }

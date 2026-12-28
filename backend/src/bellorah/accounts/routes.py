@@ -1,14 +1,33 @@
+import logging
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from sqlalchemy import Engine, text
 
 from bellorah.accounts import service
-from bellorah.accounts.schemas import Company, Login, Register, User
+from bellorah.accounts.schemas import (
+    Company,
+    CompanyIn,
+    Forgot,
+    Login,
+    Register,
+    Reset,
+    User,
+)
 from bellorah.db import tenant
 
 COOKIE = "bellorah_session"
+log = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -97,6 +116,54 @@ def company(identity: Current, engine: Db) -> Company:
             {"id": identity.company_id},
         ).one()
     return Company.model_validate(row._asdict())
+
+
+@router.put("/company")
+def update_company(data: CompanyIn, identity: Owner, engine: Db) -> Company:
+    with tenant(engine, identity.company_id) as connection:
+        row = connection.execute(
+            text("""
+                update companies set name = :name, phone = :phone, address = :address,
+                    timezone = :timezone
+                where id = :id returning id, name, phone, address, timezone
+            """),
+            {"id": identity.company_id, **data.model_dump()},
+        ).one()
+    return Company.model_validate(row._asdict())
+
+
+def _send_reset(state, engine: Engine, email: str) -> None:
+    token = service.request_reset(engine, email)
+    if token is None:
+        return
+    # O token vai no fragmento (#), que o navegador não envia a servidores nem a logs.
+    link = f"{state.settings.public_url}/redefinir-senha#{token}"
+    body = (
+        "Para criar uma senha nova no Bellorah, abra o link abaixo. Ele vale por 1 hora.\n\n"
+        f"{link}\n\nSe você não pediu, ignore este e-mail."
+    )
+    try:
+        state.mailer.send(email, "Recuperar a senha do Bellorah", body)
+    except OSError:  # inclui os erros do SMTP
+        log.exception("Falha ao enviar o e-mail de recuperação")
+
+
+@router.post("/auth/forgot", status_code=status.HTTP_204_NO_CONTENT)
+def forgot(data: Forgot, engine: Db, request: Request, tasks: BackgroundTasks) -> None:
+    """Responde igual exista ou não o e-mail; o envio acontece depois da resposta."""
+    if not request.app.state.mailer.configured:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Envio de e-mail não configurado.")
+    tasks.add_task(_send_reset, request.app.state, engine, data.email)
+
+
+@router.post("/auth/reset", status_code=status.HTTP_204_NO_CONTENT)
+def reset(data: Reset, engine: Db) -> None:
+    try:
+        service.reset_password(engine, data.token, data.password)
+    except service.InvalidToken:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Link vencido ou já usado. Peça outro."
+        ) from None
 
 
 @router.get("/users/{user_id}")
