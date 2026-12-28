@@ -108,7 +108,14 @@ def seed(engine: Engine, email: str, password: str, today: date | None = None) -
         slug = f"demo-{owner.company_id.hex[:6]}"
         connection.execute(text("update companies set slug = :slug"), {"slug": slug})
         _fill_extras(connection, owner.company_id, team, today, timezone)
+    # Um login de profissional, com a mesma senha, para testar a visão da equipe.
+    token = accounts.invite(engine, owner.company_id, next(iter(team)), professional_email(email))
+    accounts.reset_password(engine, token, password)
     return slug
+
+
+def professional_email(owner_email: str) -> str:
+    return f"ana.{owner_email}"
 
 
 def _fill_agenda(connection: Connection, company_id, team, today, timezone) -> None:
@@ -257,6 +264,7 @@ def main() -> None:
         sys.exit(f"Já existe uma conta {email}. Use outro em DEMO_EMAIL.")
     print(f"Salão de demonstração criado. Entre com {email} e a senha que você definiu.")
     print(f"Link de agendamento: {Settings().public_url}/agendar/{slug}")
+    print(f"Profissional: entre com {professional_email(email)} e a mesma senha.")
 
 
 if __name__ == "__main__":

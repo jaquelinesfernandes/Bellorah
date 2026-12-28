@@ -16,9 +16,11 @@ from sqlalchemy import Engine, text
 
 from bellorah.accounts import service
 from bellorah.accounts.schemas import (
+    Access,
     Company,
     CompanyIn,
     Forgot,
+    InviteIn,
     Login,
     Register,
     Reset,
@@ -58,6 +60,15 @@ def require_owner(identity: Current) -> service.Identity:
 
 
 Owner = Annotated[service.Identity, Depends(require_owner)]
+
+
+def agenda_scope(identity: service.Identity) -> UUID | None:
+    """De quem é a agenda que a pessoa vê: o dono vê todas (None)."""
+    if identity.role == "owner":
+        return None
+    if identity.professional_id is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Acesso restrito ao dono.")
+    return identity.professional_id
 
 
 def _set_cookie(request: Request, response: Response, token: str) -> None:
@@ -114,7 +125,12 @@ def logout(
 
 @router.get("/me")
 def me(identity: Current) -> User:
-    return User(id=identity.user_id, email=identity.email, role=identity.role)
+    return User(
+        id=identity.user_id,
+        email=identity.email,
+        role=identity.role,
+        professional_id=identity.professional_id,
+    )
 
 
 @router.get("/company")
@@ -189,3 +205,58 @@ def user(user_id: UUID, identity: Owner, engine: Db) -> User:
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Usuário não encontrado.")
     return User.model_validate(row._asdict())
+
+
+@router.get("/professionals/{professional_id}/access")
+def access(professional_id: UUID, identity: Owner, engine: Db) -> Access:
+    try:
+        return Access(email=service.access_email(engine, identity.company_id, professional_id))
+    except service.NoProfessional:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profissional não encontrado.") from None
+
+
+@router.post("/professionals/{professional_id}/access", status_code=status.HTTP_204_NO_CONTENT)
+def invite(
+    professional_id: UUID, data: InviteIn, identity: Owner, engine: Db, request: Request
+) -> None:
+    """Envia (ou reenvia) o convite. O envio é na hora, para o dono saber se falhou."""
+    state = request.app.state
+    if not state.mailer.configured:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Envio de e-mail não configurado.")
+    try:
+        token = service.invite(engine, identity.company_id, professional_id, data.email)
+    except service.NoProfessional:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profissional não encontrado.") from None
+    except service.Inactive:
+        raise HTTPException(status.HTTP_409_CONFLICT, "A pessoa está desativada.") from None
+    except service.OtherAccess:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Remova o acesso atual antes de usar outro e-mail."
+        ) from None
+    except service.EmailTaken:
+        raise HTTPException(status.HTTP_409_CONFLICT, "E-mail já cadastrado.") from None
+    if token is None:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Muitos convites enviados. Tente mais tarde."
+        )
+    body = (
+        "Você recebeu acesso à sua agenda no Bellorah. Abra o link abaixo para criar a senha. "
+        "Ele vale por 48 horas.\n\n"
+        f"{state.settings.public_url}/redefinir-senha#{token}\n\n"
+        "Depois, entre com este e-mail."
+    )
+    try:
+        state.mailer.send(data.email, "Seu acesso ao Bellorah", body)
+    except OSError:
+        log.exception("Falha ao enviar o convite")
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "Não foi possível enviar o e-mail. Tente de novo."
+        ) from None
+
+
+@router.delete("/professionals/{professional_id}/access", status_code=status.HTTP_204_NO_CONTENT)
+def remove_access(professional_id: UUID, identity: Owner, engine: Db) -> None:
+    try:
+        service.remove_access(engine, identity.company_id, professional_id)
+    except service.NoProfessional:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profissional não encontrado.") from None

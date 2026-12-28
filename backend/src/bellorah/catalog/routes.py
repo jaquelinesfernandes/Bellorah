@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import Connection, text
 
-from bellorah.accounts.routes import Current, Db, Owner
+from bellorah.accounts.routes import Current, Db, Owner, agenda_scope
 from bellorah.catalog import schemas
 from bellorah.db import tenant
 
@@ -23,6 +23,12 @@ def lock_professional(connection: Connection, professional_id: UUID) -> None:
     ).one_or_none()
     if found is None:
         raise not_found("Profissional")
+
+
+def check_own(identity: Current, professional_id: UUID) -> None:
+    """O profissional só consulta a própria jornada e os próprios bloqueios."""
+    if agenda_scope(identity) not in (None, professional_id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Acesso restrito ao dono.")
 
 
 @router.get("/services")
@@ -142,6 +148,7 @@ def set_services(
 
 @router.get("/professionals/{professional_id}/working-hours")
 def get_working_hours(professional_id: UUID, identity: Current, engine: Db) -> list[schemas.Shift]:
+    check_own(identity, professional_id)
     with tenant(engine, identity.company_id) as connection:
         lock_professional(connection, professional_id)
         rows = (
@@ -187,6 +194,7 @@ def set_working_hours(
 
 @router.get("/professionals/{professional_id}/time-off")
 def list_time_off(professional_id: UUID, identity: Current, engine: Db) -> list[schemas.TimeOff]:
+    check_own(identity, professional_id)
     with tenant(engine, identity.company_id) as connection:
         lock_professional(connection, professional_id)
         rows = (

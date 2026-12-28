@@ -7,10 +7,11 @@ import { api } from "@/lib/api";
 import { addDays, dayOf, formatDay, formatTime, money, todayIn, toInstant } from "@/lib/time";
 import type { Appointment, Professional, Service } from "@/lib/types";
 import { useData } from "@/lib/useData";
-import { useCompany } from "./layout";
+import { useCompany, useIsOwner } from "./layout";
 
 export default function Agenda() {
   const { timezone } = useCompany();
+  const owner = useIsOwner();
   const [day, setDay] = useState(() => todayIn(timezone));
   const [days, setDays] = useState(1);
   const [professional, setProfessional] = useState("");
@@ -35,10 +36,12 @@ export default function Agenda() {
   return (
     <>
       <div className="row between">
-        <h1>Agenda</h1>
-        <Button variant="primary" onClick={() => setCreating(true)} disabled={!configured}>
-          Novo horário
-        </Button>
+        <h1>{owner ? "Agenda" : "Minha agenda"}</h1>
+        {owner && (
+          <Button variant="primary" onClick={() => setCreating(true)} disabled={!configured}>
+            Novo horário
+          </Button>
+        )}
       </div>
 
       <div className="row">
@@ -56,19 +59,21 @@ export default function Agenda() {
           Semana
         </Button>
       </div>
-      <Field label="Profissional">
-        <select value={professional} onChange={(e) => setProfessional(e.target.value)}>
-          <option value="">Todos</option>
-          {professionals.data?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {owner && (
+        <Field label="Profissional">
+          <select value={professional} onChange={(e) => setProfessional(e.target.value)}>
+            <option value="">Todos</option>
+            {professionals.data?.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       <ErrorBox message={appointments.error ?? services.error ?? professionals.error} />
-      {ready && !configured && (
+      {owner && ready && !configured && (
         <Empty title="Falta pouco para começar a agendar">
           <span>
             1. Cadastre seus <Link href="/servicos">serviços</Link>.
@@ -321,6 +326,7 @@ function AppointmentDialog({
   onSaved: () => void;
 }) {
   const { timezone } = useCompany();
+  const owner = useIsOwner();
   const [mode, setMode] = useState<"view" | "move" | "cancel">("view");
   const [slot, setSlot] = useState("");
   const { busy, error, run } = useAction();
@@ -354,7 +360,7 @@ function AppointmentDialog({
 
         {appointment.status === "booked" && mode === "view" && (
           <div className="row">
-            <Button onClick={() => setMode("move")}>Remarcar</Button>
+            {owner && <Button onClick={() => setMode("move")}>Remarcar</Button>}
             {started && (
               <>
                 <Button onClick={() => act("status", { status: "done" })} disabled={busy}>
@@ -365,9 +371,11 @@ function AppointmentDialog({
                 </Button>
               </>
             )}
-            <Button variant="danger" onClick={() => setMode("cancel")}>
-              Cancelar horário
-            </Button>
+            {owner && (
+              <Button variant="danger" onClick={() => setMode("cancel")}>
+                Cancelar horário
+              </Button>
+            )}
           </div>
         )}
         {mode === "move" && (

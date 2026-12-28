@@ -53,6 +53,15 @@ class User(BaseModel):
     id: UUID
     email: str
     role: Literal["owner", "professional"]
+    professional_id: UUID | None = None
+
+
+class InviteIn(BaseModel):
+    email: Email
+
+
+class Access(BaseModel):
+    email: str | None
 
 
 class Company(BaseModel):

@@ -5,10 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ErrorBox, Loading } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import type { Company } from "@/lib/types";
+import type { Company, Me } from "@/lib/types";
 
 const CompanyContext = createContext<Company | null>(null);
 export const useCompany = () => useContext(CompanyContext)!;
+
+const MeContext = createContext<Me | null>(null);
+/** O profissional vê só a própria agenda. */
+export const useIsOwner = () => useContext(MeContext)!.role === "owner";
 
 const ReloadContext = createContext<() => void>(() => undefined);
 /** Para o cabeçalho acompanhar o que foi salvo em Dados do salão. */
@@ -27,13 +31,19 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const [company, setCompany] = useState<Company>();
+  const [me, setMe] = useState<Me>();
   const [error, setError] = useState<string>();
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
-    api<Company>("/company")
-      .then(setCompany)
+    Promise.all([api<Company>("/company"), api<Me>("/me")])
+      .then(([salon, user]) => {
+        setCompany(salon);
+        setMe(user);
+        // As outras telas são do dono; a API também recusa.
+        if (user.role !== "owner" && path !== "/") router.replace("/");
+      })
       .catch((failure: ApiError) => {
         if (failure.status === 401) router.replace("/entrar");
         else setError(failure.message);
@@ -45,7 +55,8 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     router.replace("/entrar");
   }
 
-  if (!company) {
+  const owner = me?.role === "owner";
+  if (!company || !me || (!owner && path !== "/")) {
     return <main className="page">{error ? <ErrorBox message={error} /> : <Loading />}</main>;
   }
   return (
@@ -54,26 +65,32 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         <div className="row between">
           <p className="muted">{company.name}</p>
           <div className="row">
-            <Link className="button" href="/salao">
-              Dados do salão
-            </Link>
+            {owner && (
+              <Link className="button" href="/salao">
+                Dados do salão
+              </Link>
+            )}
             <button className="button" onClick={logout}>
               Sair
             </button>
           </div>
         </div>
-        <ReloadContext.Provider value={reload}>{children}</ReloadContext.Provider>
+        <MeContext.Provider value={me}>
+          <ReloadContext.Provider value={reload}>{children}</ReloadContext.Provider>
+        </MeContext.Provider>
       </main>
-      <nav className="bar" aria-label="Principal">
-        {LINKS.map(([href, label]) => {
-          const active = href === "/" ? path === "/" : path.startsWith(href);
-          return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
+      {owner && (
+        <nav className="bar" aria-label="Principal">
+          {LINKS.map(([href, label]) => {
+            const active = href === "/" ? path === "/" : path.startsWith(href);
+            return (
+              <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </CompanyContext.Provider>
   );
 }

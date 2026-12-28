@@ -5,14 +5,19 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import AwareDatetime
 
-from bellorah.accounts.routes import Db, Owner
+from bellorah.accounts.routes import Current, Db, Owner, agenda_scope
 from bellorah.db import tenant
 from bellorah.messaging import outbox
 from bellorah.scheduling import erasure, report, schemas, service
 
-# Só o dono por enquanto: o vínculo entre login e profissional ainda não existe (RF04).
+# O profissional só lê a própria agenda e marca o resultado; o resto é do dono (RF04).
 router = APIRouter()
 MAX_RANGE = timedelta(days=62)
+
+
+def _visible(appointment: schemas.Appointment, scope: UUID | None) -> schemas.Appointment:
+    """O profissional não recebe o telefone das clientes."""
+    return appointment if scope is None else appointment.model_copy(update={"customer_phone": ""})
 
 
 @router.get("/availability")
@@ -61,7 +66,7 @@ def month_report(
 
 @router.get("/appointments")
 def list_appointments(
-    identity: Owner,
+    identity: Current,
     engine: Db,
     start: Annotated[AwareDatetime, Query()],
     end: Annotated[AwareDatetime, Query()],
@@ -70,7 +75,9 @@ def list_appointments(
     if not start < end <= start + MAX_RANGE:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Período inválido.")
     with tenant(engine, identity.company_id) as connection:
-        return service.list_between(connection, start, end, professional_id)
+        scope = agenda_scope(identity)
+        found = service.list_between(connection, start, end, scope or professional_id)
+    return [_visible(appointment, scope) for appointment in found]
 
 
 @router.post("/appointments", status_code=status.HTTP_201_CREATED)
@@ -101,7 +108,10 @@ def cancel(appointment_id: UUID, identity: Owner, engine: Db) -> schemas.Appoint
 
 @router.post("/appointments/{appointment_id}/status")
 def set_status(
-    appointment_id: UUID, data: schemas.SetStatus, identity: Owner, engine: Db
+    appointment_id: UUID, data: schemas.SetStatus, identity: Current, engine: Db
 ) -> schemas.Appointment:
+    scope = agenda_scope(identity)
     with tenant(engine, identity.company_id) as connection:
-        return service.finish(connection, appointment_id, data.status)
+        if scope and service.get(connection, appointment_id).professional_id != scope:
+            raise service.NotFound("Agendamento não encontrado.")
+        return _visible(service.finish(connection, appointment_id, data.status), scope)

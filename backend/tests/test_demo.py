@@ -34,6 +34,10 @@ def test_cria_salao_de_demonstracao_uma_unica_vez(client, database):
         pending = text("select count(*) from payments where status = 'pending'")
         assert connection.execute(pending).scalar_one() == 0
 
+    professional = {**credentials, "email": demo.professional_email(EMAIL)}
+    assert client.post("/auth/login", json=professional).status_code == 204
+    assert client.get("/me").json()["role"] == "professional"
+
     with pytest.raises(EmailTaken):
         demo.seed(engine, EMAIL, PASSWORD)
     engine.dispose()
