@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     ai_daily_limit: int = 300  # pedidos ao modelo por salão, por dia
     ai_daily_limit_per_phone: int = 30
     # Sinal por Pix: domínio do e-mail substituto enviado ao Mercado Pago.
+    # Só muda nos testes, para apontar para um substituto.
+    mercadopago_api_url: str = "https://api.mercadopago.com"
     pix_payer_domain: str = "clientes.bellorah.example.com"
     groq_api_key: str = ""  # transcrição de áudio
     transcription_model: str = "whisper-large-v3-turbo"

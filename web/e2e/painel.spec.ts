@@ -51,6 +51,8 @@ test("dono cadastra o salão, monta a equipe, agenda e cancela", async ({ page }
   await page.getByRole("link", { name: "Agenda" }).click();
   await page.getByRole("button", { name: "Novo horário" }).click();
   const dialog = page.getByRole("dialog");
+  // O campo de horário aparece desde a abertura, dizendo o que falta.
+  await expect(dialog.getByText("Escolha o serviço e com quem")).toBeVisible();
   await dialog.getByLabel("Serviço").selectOption({ index: 1 });
   await dialog.getByLabel("Com quem").selectOption({ label: "Ana" });
   // Uma segunda-feira no futuro, dia em que a equipe trabalha.

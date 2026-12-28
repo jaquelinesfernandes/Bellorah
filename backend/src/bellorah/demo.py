@@ -62,8 +62,11 @@ def _phone(index: int) -> str:
     return f"+55119000000{index:02d}"
 
 
-def seed(engine: Engine, email: str, password: str, today: date | None = None) -> None:
-    """Cria o salão inteiro. Falha se o e-mail já existir, sem mudar nada."""
+def seed(engine: Engine, email: str, password: str, today: date | None = None) -> str:
+    """Cria o salão inteiro e devolve o endereço do link de agendamento.
+
+    Falha se o e-mail já existir, sem mudar nada.
+    """
     timezone = ZoneInfo(TIMEZONE)
     today = today or datetime.now(timezone).date()
     token = accounts.register(
@@ -102,6 +105,10 @@ def seed(engine: Engine, email: str, password: str, today: date | None = None) -
     with tenant(engine, owner.company_id) as connection:
         _fill_agenda(connection, owner.company_id, team, today, timezone)
         _fill_waitlist(connection, owner.company_id, services, today, timezone)
+        slug = f"demo-{owner.company_id.hex[:6]}"
+        connection.execute(text("update companies set slug = :slug"), {"slug": slug})
+        _fill_extras(connection, owner.company_id, team, today, timezone)
+    return slug
 
 
 def _fill_agenda(connection: Connection, company_id, team, today, timezone) -> None:
@@ -189,6 +196,53 @@ def _fill_waitlist(connection: Connection, company_id, services, today, timezone
         )
 
 
+def _fill_extras(connection: Connection, company_id, team, today, timezone) -> None:
+    """Cancelamentos, uma folga e sinais já resolvidos.
+
+    Não há sinal pendente nem conta do Mercado Pago: o agendador tentaria consultar um
+    pagamento que não existe.
+    """
+    upcoming = (
+        connection.execute(
+            text("""
+                select id from appointments where status = 'booked' and starts_at > now()
+                order by starts_at, id limit 6
+            """)
+        )
+        .scalars()
+        .all()
+    )
+    for appointment in upcoming[:2]:
+        agenda.cancel(connection, appointment)
+    for number, (appointment, status) in enumerate(
+        zip(upcoming[2:], ("paid", "paid", "paid", "expired"), strict=False)
+    ):
+        connection.execute(
+            text("""
+                insert into payments (company_id, appointment_id, amount_cents, provider_id,
+                    qr_code, status, expires_at)
+                select company_id, id, greatest(price_cents * 30 / 100, 1), :provider,
+                    'demonstracao', :status, now() from appointments where id = :id
+            """),
+            {"id": appointment, "provider": f"demo-{number}", "status": status},
+        )
+        if status == "expired":
+            agenda.cancel(connection, appointment)
+    day = today + timedelta(days=DAYS_AFTER + 1)
+    connection.execute(
+        text("""
+            insert into time_off (company_id, professional_id, starts_at, ends_at)
+            values (:company, :professional, :start, :end)
+        """),
+        {
+            "company": company_id,
+            "professional": next(iter(team)),
+            "start": datetime.combine(day, time.min, timezone),
+            "end": datetime.combine(day + timedelta(days=7), time.min, timezone),
+        },
+    )
+
+
 def main() -> None:
     email = os.getenv("DEMO_EMAIL", "demo@studio.example.com")
     password = os.getenv("DEMO_PASSWORD")
@@ -198,10 +252,11 @@ def main() -> None:
     engine = create_engine(Settings().database_url, hide_parameters=True)
     assert_rls_applies(engine)
     try:
-        seed(engine, email, password)
+        slug = seed(engine, email, password)
     except accounts.EmailTaken:
         sys.exit(f"Já existe uma conta {email}. Use outro em DEMO_EMAIL.")
     print(f"Salão de demonstração criado. Entre com {email} e a senha que você definiu.")
+    print(f"Link de agendamento: {Settings().public_url}/agendar/{slug}")
 
 
 if __name__ == "__main__":
