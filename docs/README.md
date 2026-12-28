@@ -11,6 +11,7 @@ Bellorah é um SaaS para salões de beleza que liga o WhatsApp do salão à agen
 | [Publicação](publicacao.md) | Serviços, variáveis e passos no Railway | Preparada, não publicada |
 | [Configurar a Meta](configurar-meta.md) | Passo a passo do WhatsApp no ambiente local | Preparado, não configurado |
 | [Chaves da IA e do Pix](configurar-ia-e-pix.md) | O que preencher para testar IA, áudio e sinal | Preparado, sem chaves |
+| [Testes](testes.md) | Comando único, demonstração e roteiro manual | v0.1 |
 | [Design](design/README.md) | Opções de paleta e regras visuais | v0.3, paleta B (ameixa) |
 
 ## Convenções

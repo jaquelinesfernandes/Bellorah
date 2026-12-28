@@ -70,7 +70,7 @@ A Meta precisa de um endereço público com HTTPS. Na raiz do repositório:
 ngrok http 8010 --traffic-policy-file docs/ngrok-webhook.yml
 ```
 
-O arquivo deixa acessível somente o webhook. O painel e o restante da API continuam fechados. O túnel ainda não foi testado: antes de seguir, abra `https://SEU-ENDERECO/health` no navegador e confirme que responde **404**.
+O arquivo deixa acessível somente o webhook. O painel e o restante da API continuam fechados. Testado em 28/12/2026: `/health` responde **404** e a verificação do webhook responde. Para conferir de novo, abra `https://SEU-ENDERECO/health`.
 
 ## 6. Configurar o webhook
 

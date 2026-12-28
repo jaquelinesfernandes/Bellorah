@@ -13,13 +13,14 @@ class PaymentError(Exception):
 
 
 class MercadoPago:
-    def __init__(self, http: httpx.Client | None = None) -> None:
+    def __init__(self, http: httpx.Client | None = None, api: str = API) -> None:
+        self._api = api
         self._http = http or httpx.Client(timeout=10)
 
     def _request(self, method: str, path: str, token: str, **kwargs: Any) -> Any:
         headers = {"Authorization": f"Bearer {token}"} | kwargs.pop("headers", {})
         try:
-            response = self._http.request(method, f"{API}{path}", headers=headers, **kwargs)
+            response = self._http.request(method, f"{self._api}{path}", headers=headers, **kwargs)
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as error:

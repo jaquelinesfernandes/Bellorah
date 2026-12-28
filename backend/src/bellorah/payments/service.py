@@ -39,7 +39,7 @@ def reais(cents: int) -> str:
 class Payments:
     def __init__(self, settings: Settings, gateway: MercadoPago | None = None) -> None:
         self._settings = settings
-        self.gateway = gateway or MercadoPago()
+        self.gateway = gateway or MercadoPago(api=settings.mercadopago_api_url)
 
     @property
     def configured(self) -> bool:
