@@ -36,6 +36,8 @@ Cria equipe, serviços, um mês de agenda, fila de espera, cancelamentos, uma fo
 | Folga | Equipe, primeira pessoa | Uma semana bloqueada daqui a 15 dias |
 | Link | Abrir o link impresso pela demonstração, em janela anônima | Marca sem login |
 | Dados do salão | Trocar o nome e salvar | O cabeçalho acompanha |
+| Presença | Responder "Confirmar" ao lembrete (só com a Meta) | A agenda mostra "Presença confirmada" |
+| Excluir cliente | Dados do salão, informar o telefone | Nome vira "Cliente removida" e os horários futuros são cancelados |
 | Senha | "Esqueci minha senha" e abrir http://127.0.0.1:58025 | Link chega e a senha muda |
 
 Precisam de contas externas: conversa no WhatsApp e IA ([Meta](configurar-meta.md), [chaves](configurar-ia-e-pix.md)) e Pix real. Sem elas, esses fluxos são cobertos só pelos testes automáticos.

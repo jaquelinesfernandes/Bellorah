@@ -8,7 +8,7 @@ from pydantic import AwareDatetime
 from bellorah.accounts.routes import Db, Owner
 from bellorah.db import tenant
 from bellorah.messaging import outbox
-from bellorah.scheduling import report, schemas, service
+from bellorah.scheduling import erasure, report, schemas, service
 
 # Só o dono por enquanto: o vínculo entre login e profissional ainda não existe (RF04).
 router = APIRouter()
@@ -39,6 +39,14 @@ def waitlist_report(
     """Vagas preenchidas pela fila no período do atendimento (RF29)."""
     with tenant(engine, identity.company_id) as connection:
         return service.recovered(connection, start, end)
+
+
+@router.post("/customers/erase")
+def erase_customer(data: schemas.Erase, identity: Owner, engine: Db) -> schemas.Erased:
+    """Por POST, para o telefone não ficar no endereço nem nos logs."""
+    with tenant(engine, identity.company_id) as connection:
+        found, cancelled = erasure.erase(connection, data.phone)
+    return schemas.Erased(found=found, cancelled=cancelled)
 
 
 @router.get("/reports/month")

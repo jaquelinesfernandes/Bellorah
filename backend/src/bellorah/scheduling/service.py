@@ -27,7 +27,7 @@ class NotAllowed(Exception):
 SELECT = """
     select a.id, a.professional_id, a.service_id, c.name as customer_name,
         c.phone as customer_phone, a.starts_at, a.ends_at, a.price_cents, a.status,
-        y.status as deposit
+        y.status as deposit, a.confirmed_at is not null as confirmed
     from appointments a join customers c on c.id = a.customer_id
     left join payments y on y.appointment_id = a.id
 """
@@ -241,7 +241,9 @@ def reschedule(
         connection.execute(
             text("""
                 update appointments
-                set professional_id = :professional, starts_at = :start, ends_at = :end
+                set professional_id = :professional, starts_at = :start, ends_at = :end,
+                    -- A confirmação valia para o horário antigo.
+                    confirmed_at = case when :moved then null else confirmed_at end
                 where id = :id
             """),
             {
@@ -249,6 +251,7 @@ def reschedule(
                 "professional": data.professional_id,
                 "start": data.starts_at,
                 "end": data.starts_at + duration,
+                "moved": moved,
             },
         )
     return get(connection, appointment_id)
@@ -258,6 +261,14 @@ def cancel(connection: Connection, appointment_id: UUID) -> schemas.Appointment:
     _booked(connection, appointment_id)
     _register_freed(connection, appointment_id)
     return _set_status(connection, appointment_id, "cancelled")
+
+
+def confirm_presence(connection: Connection, appointment_id: UUID, now: datetime) -> None:
+    """A cliente respondeu "Confirmar" ao lembrete."""
+    connection.execute(
+        text("update appointments set confirmed_at = :now where id = :id and status = 'booked'"),
+        {"id": appointment_id, "now": now},
+    )
 
 
 def finish(connection: Connection, appointment_id: UUID, outcome: str) -> schemas.Appointment:

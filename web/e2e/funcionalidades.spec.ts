@@ -105,6 +105,16 @@ test("resumo do mês abre com os números", async ({ page }) => {
   await noOverflow(page);
 });
 
+test("dono exclui os dados de uma cliente", async ({ page }) => {
+  await login(page);
+  await page.goto("/salao");
+  await page.getByLabel("Telefone da cliente, com DDD").fill("11 90000-0001");
+  await page.getByRole("button", { name: "Excluir dados" }).click();
+  await page.getByRole("button", { name: "Sim, excluir sem volta" }).click();
+  await expect(page.getByText("Dados excluídos. Horários cancelados: 1.")).toBeVisible();
+  await noOverflow(page);
+});
+
 test("dono recupera a senha pelo e-mail", async ({ page }) => {
   await page.goto("/entrar");
   await page.getByRole("link", { name: "Esqueci minha senha" }).click();

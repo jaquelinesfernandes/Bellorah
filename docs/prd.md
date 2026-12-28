@@ -101,6 +101,8 @@ Canal: **WhatsApp Cloud API oficial da Meta** ([decisão 0001](arquitetura/decis
 | RF30 | Pausar o automático quando a equipe responder pelo app do WhatsApp (depende da coexistência) | P0 |
 | RF42 | Cliente agendar pelo link público do salão, sem login | P1 |
 | RF43 | Resumo do mês no painel: faturamento, faltas, ocupação e vagas recuperadas | P1 |
+| RF44 | Registrar a presença confirmada pelo lembrete e mostrá-la na agenda | P1 |
+| RF45 | Excluir os dados de uma cliente, a pedido (LGPD) | P0 |
 
 ### 4.7 Assinatura
 
@@ -155,6 +157,9 @@ Critérios de aceite:
 16. O sinal é um percentual do serviço, desligado por padrão. Sem pagamento em 35 minutos, o horário é cancelado. A devolução é feita pelo salão no Mercado Pago. Vaga aceita pela fila e horário criado no painel não cobram sinal.
 17. O assistente faz até 300 pedidos por dia por salão e 30 por cliente; acima disso, a conversa segue pelos botões.
 18. O link de recuperação de senha vale 1 hora, uma única vez, com até 3 pedidos por hora.
+19. A confirmação de presença vale para o horário: remarcar a apaga.
+20. Ao excluir uma cliente, os horários futuros são cancelados sem aviso e os passados ficam sem identificação.
+21. Por endereço IP e por hora: 30 tentativas de login, 5 cadastros, 10 pedidos de senha e 10 agendamentos pelo link. Só atrás de um proxy (`CLIENT_IP_BEHIND_PROXY=true`).
 
 As regras 1 a 3 valem para o cliente no WhatsApp e no link público (a 2 só no WhatsApp); o painel não as aplica.
 

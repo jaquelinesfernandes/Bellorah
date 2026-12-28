@@ -22,6 +22,7 @@ export type Appointment = {
   price_cents: number;
   status: AppointmentStatus;
   deposit: "pending" | "paid" | "expired" | null;
+  confirmed: boolean;
 };
 export type Waiting = {
   customer_name: string;

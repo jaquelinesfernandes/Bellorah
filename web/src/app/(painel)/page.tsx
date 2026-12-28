@@ -99,6 +99,7 @@ export default function Agenda() {
                       </span>
                       <span className="muted">
                         {serviceName(a.service_id)} com {professionalName(a.professional_id)}
+                        {a.confirmed && a.status === "booked" && " · Presença confirmada"}
                       </span>
                     </button>
                   </li>
@@ -345,7 +346,8 @@ function AppointmentDialog({
           {appointment.deposit === "paid" && " · Sinal pago"}
           {appointment.deposit === "expired" && " · Sinal não pago"}
           <br />
-          {appointment.customer_phone}
+          {!appointment.customer_phone.startsWith("removido-") && appointment.customer_phone}
+          {appointment.confirmed && " · Presença confirmada"}
         </p>
         <Status value={appointment.status} />
         <ErrorBox message={error} />

@@ -19,6 +19,7 @@ export default function Salon() {
       <BookingLink />
       <Assistant />
       <Deposits />
+      <Erasure />
     </>
   );
 }
@@ -227,6 +228,76 @@ function Deposits() {
           </Button>
         </form>
       )}
+    </section>
+  );
+}
+
+function Erasure() {
+  const action = useAction();
+  const [phone, setPhone] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [result, setResult] = useState<string>();
+
+  async function erase() {
+    const ok = await action.run(async () => {
+      const done = await api<{ found: boolean; cancelled: number }>("/customers/erase", "POST", {
+        phone,
+      });
+      setResult(
+        done.found
+          ? `✓ Dados excluídos. Horários cancelados: ${done.cancelled}.`
+          : "Não há dados com esse telefone.",
+      );
+    });
+    setAsking(false);
+    if (ok) setPhone("");
+  }
+
+  return (
+    <section className="stack card">
+      <h2>Excluir dados de uma cliente</h2>
+      <p className="muted">
+        Use quando ela pedir. O nome, o telefone e as mensagens são apagados e os horários futuros,
+        cancelados sem aviso. Os atendimentos passados continuam no faturamento, sem identificação.
+      </p>
+      <form
+        className="stack"
+        method="post"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setResult(undefined);
+          setAsking(true);
+        }}
+      >
+        <Field label="Telefone da cliente, com DDD">
+          <input
+            value={phone}
+            inputMode="tel"
+            minLength={10}
+            maxLength={25}
+            required
+            onChange={(event) => {
+              setPhone(event.target.value);
+              setAsking(false);
+            }}
+          />
+        </Field>
+        {!asking && (
+          <Button type="submit" variant="danger">
+            Excluir dados
+          </Button>
+        )}
+      </form>
+      {asking && (
+        <div className="row">
+          <Button variant="danger" disabled={action.busy} onClick={() => void erase()}>
+            Sim, excluir sem volta
+          </Button>
+          <Button onClick={() => setAsking(false)}>Voltar</Button>
+        </div>
+      )}
+      <ErrorBox message={action.error} />
+      {result && <p role="status">{result}</p>}
     </section>
   );
 }

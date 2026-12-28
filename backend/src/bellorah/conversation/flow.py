@@ -571,6 +571,7 @@ def on_reply(turn: Turn, reply_id: str) -> None:
             start_cancel(turn, value)
         elif kind == "rem_ok":
             if _own_upcoming(turn, UUID(value), changing=False):
+                agenda.confirm_presence(turn.connection, UUID(value), turn.now)
                 turn.say("Presença confirmada. Até lá!")
         else:
             menu(turn)

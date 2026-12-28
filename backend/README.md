@@ -79,7 +79,6 @@ Idioma `pt_BR`. Variáveis: 1 nome do cliente, 2 serviço, 3 negócio, 4 data e 
 - Confirmar a categoria de `vaga_liberada`: se a Meta a tratar como marketing, cada oferta custa mais.
 
 - A agenda só é acessível ao dono: falta vincular o login ao profissional (RF04).
-- Excluir os dados de um cliente, a pedido, ainda não existe (LGPD).
 - A recuperação de senha precisa de um serviço de e-mail (SMTP) no ambiente.
-- O limite de tentativas é por e-mail. Falta limite por endereço IP no login e no cadastro.
+- O limite por endereço IP vem desligado. Na publicação, ponha um proxy que escreva `X-Forwarded-For` na frente do painel e use `CLIENT_IP_BEHIND_PROXY=true`. Sem o proxy, não ligue: o cabeçalho pode ser forjado.
 - O papel `bellorah_app` precisa ser criado no banco de cada ambiente, com senha própria, antes das migrações.
