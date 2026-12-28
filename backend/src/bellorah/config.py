@@ -6,6 +6,8 @@ class Settings(BaseSettings):
 
     database_url: str
     cookie_secure: bool = True
+    # Ligue só atrás de um proxy que escreva X-Forwarded-For (ver ratelimit.py).
+    client_ip_behind_proxy: bool = False
 
     # WhatsApp. Sem estas variáveis a API sobe, mas o webhook e a conexão ficam desligados.
     whatsapp_app_secret: str = ""

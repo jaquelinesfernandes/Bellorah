@@ -42,7 +42,7 @@ def owner_engine():
 @pytest.fixture
 def database(owner_engine):
     with owner_engine.begin() as connection:
-        connection.execute(text("truncate companies, login_failures cascade"))
+        connection.execute(text("truncate companies, login_failures, rate_hits cascade"))
     return owner_engine
 
 

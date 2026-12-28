@@ -15,5 +15,5 @@ Página pública em `/agendar/{endereço}`, escolhido pelo dono e desligada por 
 
 ## Consequências
 - Nome e telefone não são verificados: há limites por telefone e por salão, e um campo invisível contra robôs.
-- Um abuso pode esgotar o limite por hora do salão. Falta limite por endereço IP.
+- Um abuso pode esgotar o limite por hora do salão. O limite por endereço IP só vale atrás de um proxy que escreva `X-Forwarded-For`, a ligar na VPS com `CLIENT_IP_BEHIND_PROXY=true`.
 - A página não mostra dados de clientes e não troca o nome de quem já é cadastrado.

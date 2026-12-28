@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import AfterValidator, AwareDatetime, BaseModel, StringConstraints
 
 from bellorah.accounts.schemas import Text
-from bellorah.phone import normalize_phone
+from bellorah.phone import local_phone, normalize_phone
 
 Phone = Annotated[str, StringConstraints(pattern=r"^\+\d{10,15}$"), AfterValidator(normalize_phone)]
 
@@ -41,6 +41,15 @@ class Recovered(BaseModel):
     recovered_cents: int
 
 
+class Erase(BaseModel):
+    phone: Annotated[str, StringConstraints(max_length=25), AfterValidator(local_phone)]
+
+
+class Erased(BaseModel):
+    found: bool
+    cancelled: int
+
+
 class Summary(BaseModel):
     booked: int
     done: int
@@ -64,3 +73,4 @@ class Appointment(BaseModel):
     price_cents: int
     status: Literal["booked", "done", "no_show", "cancelled"]
     deposit: Literal["pending", "paid", "expired"] | None = None
+    confirmed: bool = False

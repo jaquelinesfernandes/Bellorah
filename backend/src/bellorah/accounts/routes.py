@@ -25,6 +25,7 @@ from bellorah.accounts.schemas import (
     User,
 )
 from bellorah.db import tenant
+from bellorah.ratelimit import per_ip
 
 COOKIE = "bellorah_session"
 log = logging.getLogger(__name__)
@@ -70,7 +71,11 @@ def _set_cookie(request: Request, response: Response, token: str) -> None:
     )
 
 
-@router.post("/auth/register", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/auth/register",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[per_ip("register", 5)],
+)
 def register(data: Register, engine: Db, request: Request, response: Response) -> None:
     try:
         token = service.register(engine, data)
@@ -79,7 +84,11 @@ def register(data: Register, engine: Db, request: Request, response: Response) -
     _set_cookie(request, response, token)
 
 
-@router.post("/auth/login", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/auth/login",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[per_ip("login", 30)],
+)
 def login(data: Login, engine: Db, request: Request, response: Response) -> None:
     try:
         token = service.login(engine, data)
@@ -148,7 +157,11 @@ def _send_reset(state, engine: Engine, email: str) -> None:
         log.exception("Falha ao enviar o e-mail de recuperação")
 
 
-@router.post("/auth/forgot", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/auth/forgot",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[per_ip("forgot", 10)],
+)
 def forgot(data: Forgot, engine: Db, request: Request, tasks: BackgroundTasks) -> None:
     """Responde igual exista ou não o e-mail; o envio acontece depois da resposta."""
     if not request.app.state.mailer.configured:

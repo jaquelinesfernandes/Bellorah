@@ -16,7 +16,8 @@ from bellorah.accounts.schemas import Text
 from bellorah.booking import service as booking
 from bellorah.db import tenant
 from bellorah.messaging import outbox
-from bellorah.phone import normalize_phone
+from bellorah.phone import local_phone
+from bellorah.ratelimit import per_ip
 
 router = APIRouter()
 
@@ -28,15 +29,6 @@ def _slug(value: str) -> str:
     return value
 
 
-def _phone(value: str) -> str:
-    digits = re.sub(r"\D", "", value)
-    if len(digits) in (10, 11):  # sem o código do Brasil
-        digits = f"55{digits}"
-    if not 12 <= len(digits) <= 15:
-        raise ValueError("informe o telefone com DDD")
-    return normalize_phone(digits)
-
-
 class LinkIn(BaseModel):
     slug: Annotated[str, AfterValidator(_slug)] | None
 
@@ -46,7 +38,7 @@ class Request_(BaseModel):
     professional_id: UUID | None = None
     starts_at: AwareDatetime
     name: Text
-    phone: Annotated[str, StringConstraints(max_length=25), AfterValidator(_phone)]
+    phone: Annotated[str, StringConstraints(max_length=25), AfterValidator(local_phone)]
     website: str = ""  # campo invisível: só um robô preenche
 
 
@@ -143,7 +135,11 @@ def slots(
         return list(booking.slots(connection, service_id, professional_id, day, now))
 
 
-@router.post("/public/{slug}/appointments", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/public/{slug}/appointments",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[per_ip("book", 10)],
+)
 def book(slug: str, data: Request_, engine: Db, request: Request) -> Booked:
     if data.website:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Pedido recusado.")
