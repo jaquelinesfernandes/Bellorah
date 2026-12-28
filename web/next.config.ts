@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const api = process.env.API_URL ?? "http://127.0.0.1:8000";
 
 const config: NextConfig = {
+  // Sem isto o painel aberto por 127.0.0.1 em desenvolvimento não carrega o JavaScript.
+  allowedDevOrigins: ["127.0.0.1"],
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${api}/:path*` }];
   },

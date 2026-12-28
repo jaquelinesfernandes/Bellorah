@@ -26,5 +26,11 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  # Caixa de entrada falsa para os e-mails de desenvolvimento: http://127.0.0.1:58025
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:51025:1025"
+      - "127.0.0.1:58025:8025"
 volumes:
   dbdata:

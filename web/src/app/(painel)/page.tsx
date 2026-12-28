@@ -327,6 +327,9 @@ function AppointmentDialog({
           <br />
           {formatDay(day)} às {formatTime(appointment.starts_at, timezone)} ·{" "}
           {money(appointment.price_cents)}
+          {appointment.deposit === "pending" && " · Sinal aguardando pagamento"}
+          {appointment.deposit === "paid" && " · Sinal pago"}
+          {appointment.deposit === "expired" && " · Sinal não pago"}
           <br />
           {appointment.customer_phone}
         </p>

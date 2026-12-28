@@ -1,4 +1,5 @@
 export type Company = { id: string; name: string; timezone: string };
+export type CompanyDetails = Company & { phone: string; address: string };
 export type Service = {
   id: string;
   name: string;
@@ -20,6 +21,7 @@ export type Appointment = {
   ends_at: string;
   price_cents: number;
   status: AppointmentStatus;
+  deposit: "pending" | "paid" | "expired" | null;
 };
 export type Waiting = {
   customer_name: string;
@@ -28,5 +30,36 @@ export type Waiting = {
   professional_id: string | null;
   date_from: string;
   date_to: string;
+};
+export type PublicSalon = {
+  name: string;
+  address: string;
+  phone: string;
+  timezone: string;
+  services: {
+    id: string;
+    name: string;
+    duration_minutes: number;
+    price_cents: number;
+    professionals: { id: string; name: string }[];
+  }[];
+};
+export type Deposit = { id: string; amount_cents: number; qr_code: string; expires_at: string };
+export type Booked = {
+  starts_at: string;
+  service: string;
+  professional: string;
+  deposit: Deposit | null;
+};
+export type Summary = {
+  booked: number;
+  done: number;
+  no_show: number;
+  cancelled: number;
+  done_cents: number;
+  booked_cents: number;
+  occupancy: number | null;
+  filled: number;
+  recovered_cents: number;
 };
 export type Recovered = { filled: number; recovered_cents: number };

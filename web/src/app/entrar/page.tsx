@@ -18,6 +18,7 @@ export default function Login() {
     <main className="page narrow">
       <h1>Entrar no Bellorah</h1>
       <form
+        method="post"
         className="stack"
         onSubmit={(event) => {
           event.preventDefault();
@@ -35,6 +36,9 @@ export default function Login() {
           {busy ? "Entrando…" : "Entrar"}
         </Button>
       </form>
+      <p>
+        <Link href="/esqueci-senha">Esqueci minha senha</Link>
+      </p>
       <p>
         Ainda não tem conta? <Link href="/cadastrar">Cadastre seu salão</Link>
       </p>

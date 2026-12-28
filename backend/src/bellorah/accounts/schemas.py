@@ -15,11 +15,31 @@ def _known_timezone(value: str) -> str:
     return value
 
 
+CompanyPhone = Annotated[str, StringConstraints(pattern=r"^\+?\d{10,15}$")]
+Timezone = Annotated[str, AfterValidator(_known_timezone)]
+
+
+class CompanyIn(BaseModel):
+    name: Text
+    phone: CompanyPhone
+    address: Text
+    timezone: Timezone
+
+
+class Forgot(BaseModel):
+    email: Email
+
+
+class Reset(BaseModel):
+    token: Annotated[str, Field(min_length=20, max_length=100)]
+    password: Password
+
+
 class Register(BaseModel):
     company_name: Text
-    phone: Annotated[str, StringConstraints(pattern=r"^\+?\d{10,15}$")]
+    phone: CompanyPhone
     address: Text
-    timezone: Annotated[str, AfterValidator(_known_timezone)] = "America/Sao_Paulo"
+    timezone: Timezone = "America/Sao_Paulo"
     email: Email
     password: Password
 

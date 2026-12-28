@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ErrorBox, Loading } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import type { Company } from "@/lib/types";
@@ -10,8 +10,13 @@ import type { Company } from "@/lib/types";
 const CompanyContext = createContext<Company | null>(null);
 export const useCompany = () => useContext(CompanyContext)!;
 
+const ReloadContext = createContext<() => void>(() => undefined);
+/** Para o cabeçalho acompanhar o que foi salvo em Dados do salão. */
+export const useReloadCompany = () => useContext(ReloadContext);
+
 const LINKS = [
   ["/", "Agenda"],
+  ["/resumo", "Resumo"],
   ["/servicos", "Serviços"],
   ["/profissionais", "Equipe"],
   ["/fila", "Fila"],
@@ -23,6 +28,8 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [company, setCompany] = useState<Company>();
   const [error, setError] = useState<string>();
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     api<Company>("/company")
@@ -31,7 +38,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         if (failure.status === 401) router.replace("/entrar");
         else setError(failure.message);
       });
-  }, [router, path]);
+  }, [router, path, version]);
 
   async function logout() {
     await api("/auth/logout", "POST").catch(() => undefined);
@@ -46,11 +53,16 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
       <main className="page">
         <div className="row between">
           <p className="muted">{company.name}</p>
-          <button className="button" onClick={logout}>
-            Sair
-          </button>
+          <div className="row">
+            <Link className="button" href="/salao">
+              Dados do salão
+            </Link>
+            <button className="button" onClick={logout}>
+              Sair
+            </button>
+          </div>
         </div>
-        {children}
+        <ReloadContext.Provider value={reload}>{children}</ReloadContext.Provider>
       </main>
       <nav className="bar" aria-label="Principal">
         {LINKS.map(([href, label]) => {

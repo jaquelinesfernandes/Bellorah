@@ -10,6 +10,9 @@ from sqlalchemy import create_engine, text
 from bellorah.config import Settings
 from bellorah.main import create_app
 
+# Os testes não leem o backend/.env: chaves locais não podem mudar o resultado.
+Settings.model_config["env_file"] = None
+
 # Banco local do docker-compose; o CI pode trocar pelas variáveis de ambiente.
 APP_URL = os.getenv(
     "TEST_DATABASE_URL",

@@ -1,6 +1,6 @@
 # Backend
 
-API em FastAPI com PostgreSQL. Ainda não há painel nem IA. O WhatsApp foi testado só com um substituto da Meta.
+API em FastAPI com PostgreSQL. O WhatsApp, a IA, a transcrição e o Pix foram testados só com substitutos.
 
 | Módulo | Requisito |
 |---|---|
@@ -11,6 +11,9 @@ API em FastAPI com PostgreSQL. Ainda não há painel nem IA. O WhatsApp foi test
 | `bellorah.conversation` | RF14 a RF19, RF26 e RF33: conversa por botões e confirmação |
 | `bellorah.conversation.waitlist` | RF27 a RF29: fila de vagas |
 | `bellorah.messaging` | RF13, RF20 a RF24: conexão, webhook, envios e lembretes |
+| `bellorah.booking` | RF42: agendamento pelo link público ([decisão 0014](../docs/arquitetura/decisoes/0014-agendamento-por-link.md)) |
+| `bellorah.assistant` | RF31 a RF37: IA com texto e áudio ([chaves](../docs/configurar-ia-e-pix.md)) |
+| `bellorah.payments` | RF38: sinal por Pix |
 | `bellorah.recurrence` | RF39: datas do agendamento recorrente |
 
 ## Rodar no computador
@@ -77,6 +80,6 @@ Idioma `pt_BR`. Variáveis: 1 nome do cliente, 2 serviço, 3 negócio, 4 data e 
 
 - A agenda só é acessível ao dono: falta vincular o login ao profissional (RF04).
 - Excluir os dados de um cliente, a pedido, ainda não existe (LGPD).
-- Recuperação de senha (parte do RF02) ainda não existe: depende de um serviço de e-mail.
+- A recuperação de senha precisa de um serviço de e-mail (SMTP) no ambiente.
 - O limite de tentativas é por e-mail. Falta limite por endereço IP no login e no cadastro.
 - O papel `bellorah_app` precisa ser criado no banco de cada ambiente, com senha própria, antes das migrações.

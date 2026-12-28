@@ -26,8 +26,10 @@ class NotAllowed(Exception):
 
 SELECT = """
     select a.id, a.professional_id, a.service_id, c.name as customer_name,
-        c.phone as customer_phone, a.starts_at, a.ends_at, a.price_cents, a.status
+        c.phone as customer_phone, a.starts_at, a.ends_at, a.price_cents, a.status,
+        y.status as deposit
     from appointments a join customers c on c.id = a.customer_id
+    left join payments y on y.appointment_id = a.id
 """
 
 
