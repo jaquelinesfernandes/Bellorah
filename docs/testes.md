@@ -23,7 +23,7 @@ $env:DEMO_EMAIL="demo3@studio.example.com"; $env:DEMO_PASSWORD="escolha-uma-senh
 uv run --env-file .env python -m bellorah.demo
 ```
 
-Cria equipe, serviços, um mês de agenda, fila de espera, cancelamentos, uma folga, sinais pagos e vencidos e o link de agendamento. Não vincule um WhatsApp real a esse salão: os telefones são inventados.
+Cria equipe, serviços, um mês de agenda, fila de espera, cancelamentos, uma folga, sinais pagos e vencidos, o link de agendamento e um login de profissional (o e-mail do dono com `ana.` na frente, mesma senha). Não vincule um WhatsApp real a esse salão: os telefones são inventados.
 
 ## Roteiro manual
 
@@ -38,6 +38,8 @@ Cria equipe, serviços, um mês de agenda, fila de espera, cancelamentos, uma fo
 | Dados do salão | Trocar o nome e salvar | O cabeçalho acompanha |
 | Presença | Responder "Confirmar" ao lembrete (só com a Meta) | A agenda mostra "Presença confirmada" |
 | Excluir cliente | Dados do salão, informar o telefone | Nome vira "Cliente removida" e os horários futuros são cancelados |
+| Profissional | Entrar com `ana.` + e-mail do dono | Só a agenda dela, sem telefone nem "Novo horário" |
+| Convite | Equipe, outra pessoa, "Enviar convite" e abrir http://127.0.0.1:58025 | Link para criar a senha |
 | Senha | "Esqueci minha senha" e abrir http://127.0.0.1:58025 | Link chega e a senha muda |
 
 Precisam de contas externas: conversa no WhatsApp e IA ([Meta](configurar-meta.md), [chaves](configurar-ia-e-pix.md)) e Pix real. Sem elas, esses fluxos são cobertos só pelos testes automáticos.

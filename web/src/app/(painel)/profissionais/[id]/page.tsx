@@ -32,6 +32,7 @@ export default function ProfessionalPage() {
       <Services professional={professional} services={services.data} />
       <Hours id={id} saved={hours.data} />
       <Blocks id={id} />
+      <Access id={id} />
     </>
   );
 }
@@ -208,6 +209,70 @@ function Blocks({ id }: { id: string }) {
           Bloquear período
         </Button>
       </form>
+    </section>
+  );
+}
+
+function Access({ id }: { id: string }) {
+  const path = `/professionals/${id}/access`;
+  const { data, error, reload } = useData<{ email: string | null }>(path);
+  const action = useAction();
+  const [sent, setSent] = useState(false);
+
+  async function invite(email: string) {
+    setSent(false);
+    const ok = await action.run(() => api(path, "POST", { email }));
+    setSent(ok);
+    reload();
+  }
+
+  async function remove() {
+    if (!window.confirm("Remover o acesso desta pessoa?")) return;
+    setSent(false);
+    if (await action.run(() => api(path, "DELETE"))) reload();
+  }
+
+  return (
+    <section className="card stack">
+      <h2>Acesso ao painel</h2>
+      <p className="muted">
+        Com o próprio login, a pessoa vê só a agenda dela, sem o telefone das clientes, e marca
+        quem foi atendida ou faltou.
+      </p>
+      {data?.email ? (
+        <>
+          <p>{data.email}</p>
+          <div className="row">
+            <Button onClick={() => invite(data.email!)} disabled={action.busy}>
+              Reenviar convite
+            </Button>
+            <Button variant="danger" onClick={remove} disabled={action.busy}>
+              Remover acesso
+            </Button>
+          </div>
+        </>
+      ) : (
+        <form
+          className="stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void invite(String(new FormData(event.currentTarget).get("email")));
+          }}
+        >
+          <Field label="E-mail da pessoa">
+            <input name="email" type="email" required />
+          </Field>
+          <Button type="submit" disabled={action.busy || !data}>
+            Enviar convite
+          </Button>
+        </form>
+      )}
+      <ErrorBox message={action.error ?? error} />
+      {sent && (
+        <p className="success" role="status">
+          Convite enviado.
+        </p>
+      )}
     </section>
   );
 }

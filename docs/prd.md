@@ -44,7 +44,7 @@ Prioridade: **P0** indispensável para o piloto, **P1** necessário para vender.
 | RF01 | Cadastrar empresa com nome, telefone, endereço e fuso horário | P0 |
 | RF02 | Login do dono e recuperação de senha | P0 |
 | RF03 | Cada empresa acessa somente os próprios dados | P0 |
-| RF04 | Perfis de dono e profissional (proposta) | P1 |
+| RF04 | Perfis de dono e profissional, com convite por e-mail ([decisão 0015](arquitetura/decisoes/0015-acesso-do-profissional.md)) | P1 |
 
 ### 4.2 Serviços e profissionais
 
@@ -160,6 +160,7 @@ Critérios de aceite:
 19. A confirmação de presença vale para o horário: remarcar a apaga.
 20. Ao excluir uma cliente, os horários futuros são cancelados sem aviso e os passados ficam sem identificação.
 21. Por endereço IP e por hora: 30 tentativas de login, 5 cadastros, 10 pedidos de senha e 10 agendamentos pelo link. Só atrás de um proxy (`CLIENT_IP_BEHIND_PROXY=true`).
+22. O profissional vê só a própria agenda, sem o telefone das clientes, e marca "Realizado" ou "Faltou". Desativá-lo na equipe corta o acesso.
 
 As regras 1 a 3 valem para o cliente no WhatsApp e no link público (a 2 só no WhatsApp); o painel não as aplica.
 
@@ -217,7 +218,7 @@ Na LGPD, o salão é o controlador dos dados dos clientes e a Bellorah é a oper
 1. A coexistência (app e Cloud API no mesmo número) funciona para os números dos pilotos? Sem ela, o RF30 muda e o atendimento humano passa a ser pelo painel.
 2. A Meta classifica a oferta de vaga (RF28) como utilidade ou marketing?
 3. Respondida: a JSTECH será Tech Provider ([decisão 0013](arquitetura/decisoes/0013-tech-provider.md)).
-4. O profissional terá acesso próprio no MVP?
+4. Respondida: sim, só de consulta e resultado do atendimento ([0015](arquitetura/decisoes/0015-acesso-do-profissional.md)).
 5. O cliente pode agendar vários serviços em sequência? (comum em salões)
 6. Qual o valor e o prazo do sinal, e o que acontece com ele no cancelamento?
 7. Respondida: Claude Haiku 5.5 e Whisper na Groq ([0002](arquitetura/decisoes/0002-assistente-de-ia.md), [0011](arquitetura/decisoes/0011-transcricao-de-audio.md)); falta medir o acerto.

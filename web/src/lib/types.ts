@@ -1,4 +1,5 @@
 export type Company = { id: string; name: string; timezone: string };
+export type Me = { role: "owner" | "professional"; professional_id: string | null };
 export type CompanyDetails = Company & { phone: string; address: string };
 export type Service = {
   id: string;

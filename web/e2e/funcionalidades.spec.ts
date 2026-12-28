@@ -105,6 +105,46 @@ test("resumo do mês abre com os números", async ({ page }) => {
   await noOverflow(page);
 });
 
+test("profissional recebe o convite e vê só a própria agenda", async ({ page, browser }) => {
+  const staff = `ana${run}@example.com`;
+  await login(page);
+  await page.getByRole("link", { name: "Equipe" }).click();
+  await page.getByRole("link", { name: "Serviços e horários" }).click();
+  await page.getByLabel("E-mail da pessoa").fill(staff);
+  await page.getByRole("button", { name: "Enviar convite" }).click();
+  await expect(page.getByText("Convite enviado.")).toBeVisible();
+  await noOverflow(page);
+
+  let link = "";
+  await expect(async () => {
+    const found = await page.request.get(`${mailpit}/search?query=to:${staff}`);
+    const { messages } = (await found.json()) as { messages: { ID: string }[] };
+    const message = await page.request.get(`${mailpit}/message/${messages[0].ID}`);
+    link = ((await message.json()) as { Text: string }).Text.match(/http\S+#\S+/)![0];
+  }).toPass({ timeout: 10_000 });
+
+  // Outro navegador, para não misturar com a sessão do dono.
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  const own = await context.newPage();
+  await own.goto(link);
+  await own.getByLabel(/Senha nova/).fill(password);
+  await own.getByRole("button", { name: "Salvar" }).click();
+  await expect(own.getByText("Senha trocada.")).toBeVisible();
+  await own.goto("/entrar");
+  await own.getByLabel("E-mail").fill(staff);
+  await own.getByLabel("Senha").fill(password);
+  await own.getByRole("button", { name: "Entrar" }).click();
+
+  await expect(own.getByRole("heading", { name: "Minha agenda" })).toBeVisible();
+  await expect(own.getByRole("button", { name: "Novo horário" })).toHaveCount(0);
+  await expect(own.getByRole("link", { name: "Dados do salão" })).toHaveCount(0);
+  await expect(own.getByRole("navigation", { name: "Principal" })).toHaveCount(0);
+  await own.goto("/resumo");
+  await expect(own.getByRole("heading", { name: "Minha agenda" })).toBeVisible();
+  await noOverflow(own);
+  await context.close();
+});
+
 test("dono exclui os dados de uma cliente", async ({ page }) => {
   await login(page);
   await page.goto("/salao");

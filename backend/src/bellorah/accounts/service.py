@@ -18,6 +18,7 @@ SESSION_TTL = timedelta(days=7)
 MAX_FAILURES = 5
 FAILURE_WINDOW = timedelta(minutes=15)
 RESET_TTL = timedelta(hours=1)
+INVITE_TTL = timedelta(hours=48)
 MAX_RESETS = 3  # pedidos por usuário dentro de RESET_TTL
 
 _hasher = PasswordHasher()
@@ -41,12 +42,25 @@ class InvalidToken(Exception):
     pass
 
 
+class NoProfessional(Exception):
+    pass
+
+
+class Inactive(Exception):
+    pass
+
+
+class OtherAccess(Exception):
+    """A pessoa já tem acesso com outro e-mail."""
+
+
 @dataclass(frozen=True)
 class Identity:
     company_id: UUID
     user_id: UUID
     role: str
     email: str
+    professional_id: UUID | None = None
 
 
 def _token_hash(token: str) -> bytes:
@@ -141,7 +155,21 @@ def login(engine: Engine, data: Login) -> str:
         raise InvalidCredentials
 
     with tenant(engine, user.company_id) as connection:
+        if not _user(connection, user.id).active:
+            raise InvalidCredentials
         return _create_session(connection, user.company_id, user.id)
+
+
+def _user(connection: Connection, user_id: UUID):
+    """Quem está desativado na equipe perde o acesso ao painel."""
+    return connection.execute(
+        text("""
+            select u.email, u.role, u.professional_id, coalesce(p.active, true) as active
+            from users u left join professionals p on p.id = u.professional_id
+            where u.id = :id
+        """),
+        {"id": user_id},
+    ).one()
 
 
 def identify(engine: Engine, token: str) -> Identity | None:
@@ -152,10 +180,12 @@ def identify(engine: Engine, token: str) -> Identity | None:
     if session is None:
         return None
     with tenant(engine, session.company_id) as connection:
-        user = connection.execute(
-            text("select email, role from users where id = :id"), {"id": session.user_id}
-        ).one()
-    return Identity(session.company_id, session.user_id, user.role, user.email)
+        user = _user(connection, session.user_id)
+    if not user.active:
+        return None
+    return Identity(
+        session.company_id, session.user_id, user.role, user.email, user.professional_id
+    )
 
 
 def logout(engine: Engine, identity: Identity, token: str) -> None:
@@ -173,28 +203,94 @@ def request_reset(engine: Engine, email: str) -> str | None:
         ).one_or_none()
     if user is None:
         return None
-    token = secrets.token_urlsafe(32)
     with tenant(engine, user.company_id) as connection:
-        connection.execute(text("select 1 from users where id = :id for update"), {"id": user.id})
-        connection.execute(text("delete from password_resets where expires_at <= now()"))
-        recent = connection.execute(
-            text("select count(*) from password_resets where user_id = :id"), {"id": user.id}
-        ).scalar_one()
-        if recent >= MAX_RESETS:
-            return None
-        connection.execute(
-            text("""
-                insert into password_resets (token_hash, company_id, user_id, expires_at)
-                values (:hash, :company, :user, now() + :ttl)
-            """),
-            {
-                "hash": _token_hash(token),
-                "company": user.company_id,
-                "user": user.id,
-                "ttl": RESET_TTL,
-            },
-        )
+        return _new_reset(connection, user.company_id, user.id, RESET_TTL)
+
+
+def _new_reset(
+    connection: Connection, company_id: UUID, user_id: UUID, ttl: timedelta
+) -> str | None:
+    """Cria o token de "definir senha", ou nada se já há pedidos demais em aberto."""
+    connection.execute(text("select 1 from users where id = :id for update"), {"id": user_id})
+    connection.execute(text("delete from password_resets where expires_at <= now()"))
+    recent = connection.execute(
+        text("select count(*) from password_resets where user_id = :id"), {"id": user_id}
+    ).scalar_one()
+    if recent >= MAX_RESETS:
+        return None
+    token = secrets.token_urlsafe(32)
+    connection.execute(
+        text("""
+            insert into password_resets (token_hash, company_id, user_id, expires_at)
+            values (:hash, :company, :user, now() + :ttl)
+        """),
+        {"hash": _token_hash(token), "company": company_id, "user": user_id, "ttl": ttl},
+    )
     return token
+
+
+def _professional(connection: Connection, professional_id: UUID):
+    """Trava a pessoa da equipe e devolve o acesso dela, se houver."""
+    person = connection.execute(
+        text("select active from professionals where id = :id for update"),
+        {"id": professional_id},
+    ).one_or_none()
+    if person is None:
+        raise NoProfessional
+    user = connection.execute(
+        text("select id, email from users where professional_id = :id"), {"id": professional_id}
+    ).one_or_none()
+    return person, user
+
+
+def access_email(engine: Engine, company_id: UUID, professional_id: UUID) -> str | None:
+    with tenant(engine, company_id) as connection:
+        _, user = _professional(connection, professional_id)
+    return user.email if user else None
+
+
+def invite(engine: Engine, company_id: UUID, professional_id: UUID, email: str) -> str | None:
+    """Cria o login da pessoa (ou reaproveita) e devolve o token do convite."""
+    # Senha que ninguém conhece: a pessoa cria a dela pelo link.
+    unusable = _hasher.hash(secrets.token_urlsafe(32))
+    try:
+        with tenant(engine, company_id) as connection:
+            person, user = _professional(connection, professional_id)
+            if not person.active:
+                raise Inactive
+            if user and user.email != email:
+                raise OtherAccess
+            user_id = (
+                user.id
+                if user
+                else connection.execute(
+                    text("""
+                        insert into users (company_id, email, password_hash, role, professional_id)
+                        values (:company, :email, :hash, 'professional', :professional)
+                        returning id
+                    """),
+                    {
+                        "company": company_id,
+                        "email": email,
+                        "hash": unusable,
+                        "professional": professional_id,
+                    },
+                ).scalar_one()
+            )
+            return _new_reset(connection, company_id, user_id, INVITE_TTL)
+    except IntegrityError as error:
+        if error.orig.diag.constraint_name == "users_email_key":
+            raise EmailTaken from error
+        raise
+
+
+def remove_access(engine: Engine, company_id: UUID, professional_id: UUID) -> None:
+    """Apaga o login; sessões e convites caem junto."""
+    with tenant(engine, company_id) as connection:
+        _professional(connection, professional_id)
+        connection.execute(
+            text("delete from users where professional_id = :id"), {"id": professional_id}
+        )
 
 
 def reset_password(engine: Engine, token: str, password: str) -> None:

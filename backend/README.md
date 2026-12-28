@@ -78,7 +78,7 @@ Idioma `pt_BR`. Variáveis: 1 nome do cliente, 2 serviço, 3 negócio, 4 data e 
 - Ainda falta o cadastro incorporado da Meta.
 - Confirmar a categoria de `vaga_liberada`: se a Meta a tratar como marketing, cada oferta custa mais.
 
-- A agenda só é acessível ao dono: falta vincular o login ao profissional (RF04).
-- A recuperação de senha precisa de um serviço de e-mail (SMTP) no ambiente.
+- O profissional só consulta a própria agenda e marca "Realizado" ou "Faltou"; agendar, remarcar e cancelar são do dono.
+- A recuperação de senha e o convite da equipe precisam de um serviço de e-mail (SMTP) no ambiente.
 - O limite por endereço IP vem desligado. Na publicação, ponha um proxy que escreva `X-Forwarded-For` na frente do painel e use `CLIENT_IP_BEHIND_PROXY=true`. Sem o proxy, não ligue: o cabeçalho pode ser forjado.
 - O papel `bellorah_app` precisa ser criado no banco de cada ambiente, com senha própria, antes das migrações.
